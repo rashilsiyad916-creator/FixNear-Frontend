@@ -1,0 +1,36 @@
+﻿import { test } from '@playwright/test';
+test('ui audit screenshots', async ({ page }) => {
+  test.setTimeout(120000);
+  const fulfill = (route:any, body:any) => route.fulfill({ status:200, contentType:'application/json', body: JSON.stringify(body) });
+  await page.route('**/api/**', async route => {
+    const url = route.request().url();
+    if (/categories/i.test(url)) return fulfill(route,[{id:1,name:'Electrician',icon:'⚡',description:'Electrical'}]);
+    if (/provider\/me|ProviderPortal\/profile|provider\/profile/i.test(url)) return fulfill(route,{id:1,userId:10,businessName:'Pro Studio',description:'desc',serviceArea:'Kochi',address:'Addr',image:'',email:'pro@test.com',phone:'9999999999',experience:5,verified:true,available:true,rating:4.7,reviewCount:12,activeServices:2});
+    if (/ProviderPortal\/stats|provider\/stats/i.test(url)) return fulfill(route,{totalBookings:10,pendingBookings:1,acceptedBookings:2,completedBookings:7,cancelledBookings:0,todayBookings:1,totalEarnings:5000,activeServices:2,totalServices:2,averageRating:4.7,reviewCount:12});
+    if (/ProviderPortal\/services|provider\/services/i.test(url)) return fulfill(route,[]);
+    if (/ProviderPortal\/bookings|provider\/bookings/i.test(url)) return fulfill(route,[]);
+    if (/ProviderPortal\/reviews|provider\/reviews/i.test(url)) return fulfill(route,[]);
+    if (/admin\/overview/i.test(url)) return fulfill(route,{totalUsers:10,totalCustomers:5,totalProviders:3,totalAdmins:2,totalBookings:4,pendingBookings:1,completedBookings:1,cancelledBookings:1,totalServices:5,pendingServiceRequests:0,pendingCategoryRequests:0,totalRevenue:1000,weeklyRevenue:500});
+    if (/bookings/i.test(url)) return fulfill(route,[]);
+    if (/providers|ProviderPublic/i.test(url)) return fulfill(route,[]);
+    return fulfill(route,[]);
+  });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/', { waitUntil:'domcontentloaded' }); await page.waitForTimeout(1200);
+  await page.screenshot({ path:'test-results/audit-home.png', fullPage:false });
+  await page.goto('/providers', { waitUntil:'domcontentloaded' }); await page.waitForTimeout(1200);
+  await page.screenshot({ path:'test-results/audit-providers.png', fullPage:false });
+  await page.goto('/login', { waitUntil:'domcontentloaded' }); await page.waitForTimeout(800);
+  await page.screenshot({ path:'test-results/audit-login.png', fullPage:false });
+  await page.addInitScript(() => localStorage.setItem('fixnear_user', JSON.stringify({token:'t',userId:10,fullName:'Pro User',email:'pro@test.com',role:'Provider',profileImage:null})));
+  await page.goto('/provider', { waitUntil:'domcontentloaded' }); await page.waitForTimeout(1500);
+  await page.screenshot({ path:'test-results/audit-provider.png', fullPage:false });
+  await page.addInitScript(() => localStorage.setItem('fixnear_user', JSON.stringify({token:'t',userId:1,fullName:'Admin',email:'admin@test.com',role:'Admin',profileImage:null})));
+  await page.goto('/admin', { waitUntil:'domcontentloaded' }); await page.waitForTimeout(1500);
+  await page.screenshot({ path:'test-results/audit-admin.png', fullPage:false });
+  await page.addInitScript(() => localStorage.setItem('fixnear_user', JSON.stringify({token:'t',userId:2,fullName:'Cust',email:'c@test.com',role:'Customer',profileImage:null})));
+  await page.goto('/dashboard', { waitUntil:'domcontentloaded' }); await page.waitForTimeout(1200);
+  await page.screenshot({ path:'test-results/audit-dashboard.png', fullPage:false });
+  await page.goto('/my-bookings', { waitUntil:'domcontentloaded' }); await page.waitForTimeout(1200);
+  await page.screenshot({ path:'test-results/audit-my-bookings.png', fullPage:false });
+});

@@ -38,12 +38,40 @@ export interface Booking {
   providerId: number;
   providerName: string;
   service: string;
+  category?: string | null;
+  serviceImageUrl?: string | null;
   date: string;
   address: string;
   latitude?: number | null;
   longitude?: number | null;
   status: 'Pending' | 'Accepted' | 'Completed' | 'Cancelled';
   hasReview?: boolean;
+  amount?: number;
+  paymentStatus?: 'Pending' | 'Paid' | 'Failed' | string;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  paidAt?: string | null;
+}
+
+export interface RazorpayOrderResponse {
+  bookingId: number;
+  orderId: string;
+  amount: number;
+  amountPaise: number;
+  currency: string;
+  keyId: string;
+  companyName: string;
+  description: string;
+  prefillName: string;
+  prefillEmail: string;
+  prefillContact: string;
+}
+
+export interface VerifyRazorpayPaymentRequest {
+  bookingId: number;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
 }
 
 export interface Review {
@@ -64,6 +92,116 @@ export interface ProviderServiceOffering {
   imageUrl?: string | null;
   basePrice: number;
   isActive: boolean;
+  bookingCount: number;
+  approvalStatus?: 'Pending' | 'Approved' | 'Rejected' | string;
+  adminNote?: string | null;
+  reviewedAt?: string | null;
+}
+
+export interface AdminServiceRequest {
+  id: number;
+  providerId: number;
+  providerName: string;
+  providerArea: string;
+  categoryId: number;
+  categoryName: string;
+  serviceName: string;
+  description: string;
+  imageUrl?: string | null;
+  basePrice: number;
+  isActive: boolean;
+  approvalStatus: 'Pending' | 'Approved' | 'Rejected' | string;
+  adminNote?: string | null;
+  reviewedAt?: string | null;
+}
+
+export interface AdminUser {
+  userId: number;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+  providerId?: number | null;
+  businessName?: string | null;
+}
+
+export interface AdminProvider {
+  providerId: number;
+  userId: number;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  businessName: string;
+  serviceArea: string;
+  address: string;
+  isVerified: boolean;
+  available: boolean;
+  isActiveUser: boolean;
+  totalServices: number;
+  approvedServices: number;
+  pendingServices: number;
+}
+
+export interface AdminBooking {
+  bookingId: number;
+  customerId: number;
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string | null;
+  providerId: number;
+  providerName: string;
+  providerArea: string;
+  providerServiceId: number;
+  serviceName: string;
+  categoryName: string;
+  serviceImageUrl?: string | null;
+  price: number;
+  scheduledAt: string;
+  address: string;
+  problemDescription: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminOverview {
+  totalUsers: number;
+  totalCustomers: number;
+  totalProviders: number;
+  totalAdmins: number;
+  totalBookings: number;
+  pendingBookings: number;
+  completedBookings: number;
+  cancelledBookings: number;
+  totalServices: number;
+  pendingServiceRequests: number;
+  pendingCategoryRequests: number;
+  totalRevenue: number;
+  weeklyRevenue?: number;
+}
+
+export interface AdminCategory {
+  categoryId: number;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  serviceCount: number;
+}
+
+export interface AdminServiceManage {
+  id: number;
+  providerId: number;
+  providerName: string;
+  categoryId: number;
+  categoryName: string;
+  serviceName: string;
+  description: string;
+  imageUrl?: string | null;
+  basePrice: number;
+  isActive: boolean;
+  approvalStatus: string;
+  adminNote?: string | null;
   bookingCount: number;
 }
 
@@ -106,6 +244,7 @@ export interface ProviderProfileRequest {
   categoryId?: number;
   serviceName?: string;
   serviceDescription?: string;
+  serviceImageUrl?: string | null;
   basePrice?: number;
 }
 
@@ -146,6 +285,7 @@ export interface AuthResponse {
   fullName: string;
   email: string;
   role: string;
+  profileImage?: string | null;
 }
 
 export interface LoginRequest {
@@ -197,3 +337,82 @@ export interface CreateCategoryRequest {
   description: string;
 }
 
+
+export interface SubscriptionPlan {
+  planId: string;
+  name: string;
+  durationMonths: number;
+  amount: number;
+  currency: string;
+  description: string;
+  recommended: boolean;
+}
+
+export interface ProviderSubscription {
+  subscriptionId: number;
+  planId: string;
+  planName: string;
+  durationMonths: number;
+  amount: number;
+  currency: string;
+  status: string;
+  paidAt?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  isActive: boolean;
+}
+
+export interface ProviderSubscriptionStatusResponse {
+  hasActiveSubscription: boolean;
+  currentSubscription?: ProviderSubscription | null;
+  history: ProviderSubscription[];
+  plans: SubscriptionPlan[];
+}
+
+export interface ProviderSubscriptionOrderResponse {
+  subscriptionId: number;
+  planId: string;
+  planName: string;
+  orderId: string;
+  amount: number;
+  amountPaise: number;
+  currency: string;
+  keyId: string;
+  companyName: string;
+  description: string;
+  prefillName: string;
+  prefillEmail: string;
+  prefillContact: string;
+}
+
+export interface AdminProviderSubscription {
+  subscriptionId: number;
+  providerId: number;
+  providerName: string;
+  providerEmail: string;
+  providerPhone?: string | null;
+  businessName: string;
+  planId: string;
+  planName: string;
+  durationMonths: number;
+  amount: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+  paidAt?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  isActive: boolean;
+}
+
+export interface AdminSubscriptionPlan {
+  subscriptionPlanId: number;
+  planId: string;
+  name: string;
+  durationMonths: number;
+  amount: number;
+  currency: string;
+  description: string;
+  recommended: boolean;
+  isActive: boolean;
+}

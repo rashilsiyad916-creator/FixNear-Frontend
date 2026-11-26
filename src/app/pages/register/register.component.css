@@ -442,3 +442,106 @@
     font-size: 27px;
   }
 }
+
+/* Visual polish */
+.auth-form { backdrop-filter: blur(6px); background: rgba(255,253,248,0.96); }
+.submit-btn { box-shadow: 0 12px 24px -14px rgba(31,77,58,.6); }
+.auth-aside { background:
+  radial-gradient(620px 340px at 90% 0%, rgba(251,146,60,0.22), transparent 60%),
+  radial-gradient(520px 320px at 0% 100%, rgba(232,121,43,0.18), transparent 65%),
+  linear-gradient(145deg, #0b2e22 0%, #1f4d3a 46%, #13261c 100%); }
+
+/* UI polish: readability & clarity */
+.page, .providers-page, .details-page, .bookings-page { color: #33463d; }
+.page h1, .page h2, .providers-page h1, .providers-page h2 { color: #0f241a; }
+.card, .provider-card, .filter-panel, .details-card, .review-card, .booking-card, .empty-state, .info-card {
+  background: rgba(255,255,255,0.94);
+  border: 1px solid rgba(31,77,58,0.1);
+  box-shadow: 0 10px 26px rgba(15,36,26,0.06);
+}
+.provider-card p, .details-card p, .booking-card p, .meta, .subtitle, .description { color: #43574c; }
+input, select, textarea { background: #fff; color: #10261c; border-color: rgba(31,77,58,0.18); }
+label { color: #294137; font-weight: 600; }
+.status-badge, .chip, .tag { font-weight: 700; }
+/* Auth pages promax */
+.auth-main { background: radial-gradient(900px 420px at 100% 0%, rgba(47,125,90,.10), transparent 60%), linear-gradient(135deg, #eef5f0 0%, #f8f5ec 100%) !important; }
+.auth-form { background: rgba(255,255,255,.98) !important; border: 1px solid rgba(31,90,67,.10) !important; box-shadow: 0 30px 70px rgba(16,35,26,.14) !important; }
+.form-header h1 { font-size: 2rem; color: #10231a; }
+.form-header p { color: #5f746a; font-size: 15px; }
+.form-group label { font-size: 13.5px; color: #294137; margin-bottom: 7px; }
+.form-group input, .form-group select { height: 48px; border-radius: 14px !important; }
+.submit-btn { height: 50px; font-size: 15px; border-radius: 14px !important; }
+.role-switch { border-radius: 16px; background: #f3f7f4; }
+.role-tab.active { background: #fff; box-shadow: 0 8px 18px rgba(16,35,26,.08); }
+.auth-aside h2 { font-size: 2.1rem; line-height: 1.15; }
+.auth-aside p { color: rgba(255,255,255,.86); }
+.aside-features .af { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); padding: 10px 12px; border-radius: 14px; }
+.aside-quote { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; }
+.form-error { border-radius: 14px; }
+.form-footer { color: #5f746a; }
+.auth-brand .brand, .mobile-brand { font-weight: 800; }
+
+/* ===== ProMax Register Enhancements ===== */
+.auth-main { display: grid; place-items: center; padding: 32px 20px; background: linear-gradient(180deg, #f8fbf9 0%, #f3f7f4 100%); }
+.auth-form { width: min(460px, 100%); background: #fff; border: 1px solid rgba(16,35,26,0.08); border-radius: 24px; padding: 28px; box-shadow: 0 20px 50px rgba(16,35,26,0.07); }
+.form-header h1 { margin-bottom: 8px; letter-spacing: -0.02em; }
+.form-header p { line-height: 1.7; color: #60766c; }
+.form-group { margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+.role-note { border-radius: 14px; background: #f4f8f5; border: 1px solid #e3ebe6; padding: 12px 14px; line-height: 1.65; font-size: 13.5px; color: #355245; margin-bottom: 14px; }
+.submit-btn { width: 100%; margin-top: 6px; }
+.form-footer { margin-top: 14px; text-align: center; color: #60766c; }
+.form-trust { margin-top: 12px; text-align: center; font-size: 13px; color: #60766c; }
+
+
+
+/* Bold & interactive boost */
+:host, .page, section, .container { color: #122e23; }
+h1,h2,h3,h4 { color: #04110b !important; font-weight: 900 !important; letter-spacing: -0.02em; }
+h2 { font-weight: 850 !important; }
+h3 { font-weight: 800 !important; }
+p, li, span, label, small { color: #173528; }
+a, button, .btn, .card, .provider-card, .booking-card, .dash-card, .q-stat, .service-card, .category-card, .nav-item, .status-tab, .filter-pill, input, select, textarea {
+  transition: all .18s ease !important;
+}
+button:hover, .btn:hover, a.btn:hover, .card:hover, .provider-card:hover, .booking-card:hover, .dash-card:hover, .q-stat:hover, .service-card:hover, .category-card:hover {
+  transform: translateY(-2px);
+}
+input, select, textarea { border-width: 2px !important; font-weight: 600 !important; }
+label { font-weight: 700 !important; color: #0b2418 !important; }
+strong, b { font-weight: 900 !important; color: #04110b; }
+
+/* Keep dark aside readable */
+.auth-aside, .auth-aside h1, .auth-aside h2, .auth-aside h3, .auth-aside p, .auth-aside span, .auth-aside strong, .auth-aside .af, .auth-aside .af span { color: #ffffff !important; }
+.auth-aside p, .auth-aside .af { color: rgba(255,255,255,.92) !important; }
+
+/* Enhanced auth backgrounds */
+.auth-main {
+  background:
+    radial-gradient(700px 360px at 100% 0%, rgba(34,197,94,0.14), transparent 60%),
+    radial-gradient(620px 340px at 0% 100%, rgba(249,115,22,0.12), transparent 62%),
+    radial-gradient(520px 260px at 50% 20%, rgba(255,255,255,0.7), transparent 70%),
+    linear-gradient(180deg, #fffdf8 0%, #f3f9f4 45%, #fff7ee 100%) !important;
+}
+.auth-form {
+  background: rgba(255,255,255,0.72) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(21,150,94,0.12);
+  border-radius: 24px;
+  box-shadow: 0 24px 50px -28px rgba(11,90,59,0.35);
+}
+/* UI polish */
+.auth-form h1 { font-weight: 900 !important; color: #081b13 !important; }
+.auth-form p, .auth-sub, .switch-auth { color: #2f4f43 !important; }
+.auth-form form { gap: 14px; }
+.form-group label { font-weight: 800 !important; }
+.auth-form .btn { margin-top: 4px; }
+.auth-aside { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+/* ===== Per-page bold colorful background ===== */
+:host { display:block; }
+:host, .page, .dashboard-page, .provider-page, .admin-page, .hero, .page-hero, .auth-split, .not-found-page {
+  background:
+    radial-gradient(1100px 460px at 8% -5%, rgba(31,138,87,.32), transparent 55%),
+    radial-gradient(900px 420px at 95% 5%, rgba(255,122,26,.26), transparent 55%),
+    radial-gradient(800px 360px at 50% 100%, rgba(20,184,166,.16), transparent 60%),
+    linear-gradient(180deg, #dcefe4 0%, #d2e6da 42%, #ffe3c6 100%) !important;
+}

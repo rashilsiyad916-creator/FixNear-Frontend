@@ -1,246 +1,257 @@
 <section class="provider-page">
-  <div class="provider-hero">
-    <div class="page-watermark light" aria-hidden="true">FixNear</div>
-    <div class="hero-copy">
-      <span class="eyebrow">Provider studio</span>
-      <h1>
-        <ng-container *ngIf="profile; else onboardingTitle">
-          Welcome back, {{ firstName() }}
-        </ng-container>
-        <ng-template #onboardingTitle>Set up your storefront</ng-template>
-      </h1>
-      <p class="hero-sub">
-        <ng-container *ngIf="profile; else onboardingSub">
-          {{ profile.businessName }} · {{ profile.serviceArea }}
-        </ng-container>
-        <ng-template #onboardingSub>
-          Tell customers who you are and what you fix. Two minutes now, booked solid later.
-        </ng-template>
-      </p>
-      <div class="hero-badges" *ngIf="profile">
-        <span class="pill" [class.pill-ok]="profile.available" [class.pill-off]="!profile.available">
-          <span class="dot"></span>
-          {{ profile.available ? 'Accepting bookings' : 'Not accepting bookings' }}
-        </span>
-        <span class="pill" *ngIf="profile.verified">✓ Identity verified</span>
-        <span class="pill" *ngIf="!profile.verified">⏳ Verification pending</span>
-        <span class="pill rating-pill" *ngIf="profile.reviewCount">
-          ★ {{ profile.rating }} · {{ profile.reviewCount }} reviews
-        </span>
-      </div>
-    </div>
 
-    <div class="hero-actions" *ngIf="profile">
-      <button type="button" class="btn btn-secondary"
-              (click)="toggleAvailability()">
-        {{ profile.available ? 'Pause new bookings' : 'Resume bookings' }}
-      </button>
-      <a class="btn btn-primary" [routerLink]="['/providers', profile.id]">
-        View public profile
-      </a>
+  <!-- Hero -->
+  <div class="provider-hero">
+    <div class="hero-watermark" aria-hidden="true">FixNear</div>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="hero-eyebrow-row">
+          <span class="eyebrow-label">Provider Studio</span>
+          <span class="status-chip live" *ngIf="profile && profile.available">● Live &amp; accepting bookings</span>
+          <span class="status-chip paused" *ngIf="profile && !profile.available">● Bookings paused</span>
+          <span class="status-chip setup" *ngIf="!profile">✦ Setup in progress</span>
+        </div>
+        <h1 class="hero-title">
+          <ng-container *ngIf="profile; else heroTitleSetup">Welcome back, {{ profile.businessName || 'Provider' }}</ng-container>
+          <ng-template #heroTitleSetup>Set up your storefront</ng-template>
+        </h1>
+        <p class="hero-subtitle">
+          <ng-container *ngIf="profile && profile.available">Manage bookings, services, categories, and reviews from one place. Customers can book your services right now.</ng-container>
+          <ng-container *ngIf="profile && !profile.available">You’re marked as busy, so all new bookings are paused. Resume accepting bookings whenever you’re ready.</ng-container>
+          <ng-container *ngIf="!profile">Complete your profile and publish your first service to start receiving customer bookings.</ng-container>
+        </p>
+        <div class="hero-meta-pills" *ngIf="profile">
+          <div class="meta-pill"><span class="pill-label">Service area</span><strong class="pill-value">{{ profile.serviceArea || 'Not set' }}</strong></div>
+          <div class="meta-pill"><span class="pill-label">Phone</span><strong class="pill-value">{{ profile.phone || 'Not set' }}</strong></div>
+          <div class="meta-pill"><span class="pill-label">Experience</span><strong class="pill-value">{{ profile.experience || 0 }}+ years</strong></div>
+        </div>
+        <div class="hero-badges" *ngIf="profile">
+          <span class="badge" [ngClass]="profile.available ? 'badge-green' : 'badge-muted'"><span class="badge-dot"></span>{{ profile.available ? 'Accepting bookings' : 'Busy now · paused' }}</span>
+          <span class="badge badge-muted" *ngIf="stats">{{ stats.activeServices || 0 }} live services</span>
+        </div>
+      </div>
+
+      <div class="hero-action-card">
+        <ng-container *ngIf="profile; else heroSetupCard">
+          <div class="hac-header">
+            <span class="hac-label">Quick actions</span>
+            <strong class="hac-title">{{ profile.available ? 'Your storefront is active' : 'You’re busy — bookings paused' }}</strong>
+          </div>
+          <div class="hac-buttons">
+            <button type="button" class="btn" [ngClass]="profile.available ? 'btn-white' : 'btn-outline-white'" (click)="toggleAvailability()">
+              {{ profile.available ? '⏸ Pause services (I’m busy)' : '▶ Resume accepting bookings' }}
+            </button>
+            <button type="button" class="btn btn-white" (click)="setTab('bookings')">Open bookings <span *ngIf="pendingCount" class="nav-badge">{{ pendingCount }}</span></button>
+            <button type="button" class="btn btn-outline-white" (click)="setTab('services')">Manage services</button>
+            <a class="btn btn-ghost" routerLink="/providers">Book a service</a>
+            <a class="btn btn-ghost" [routerLink]="['/providers', profile.id]">View public profile</a>
+          </div>
+          <p class="hac-hint">{{ profile.available ? 'Need a break? Pause services when you’re busy to stop new booking requests.' : 'Customers can’t place new bookings while you’re paused. Resume when you’re ready.' }}</p>
+          <div class="hac-mini-stats" *ngIf="stats">
+            <div class="hac-stat"><strong>{{ stats.pendingBookings || 0 }}</strong><span>Pending</span></div>
+            <div class="hac-stat"><strong>{{ stats.todayBookings || 0 }}</strong><span>Today</span></div>
+            <div class="hac-stat"><strong>{{ stats.activeServices || 0 }}</strong><span>Live</span></div>
+          </div>
+        </ng-container>
+        <ng-template #heroSetupCard>
+          <div class="hac-header">
+            <span class="hac-label">Get started</span>
+            <strong class="hac-title">Launch your provider storefront</strong>
+          </div>
+          <ul class="setup-checklist">
+            <li>Add your business details</li>
+            <li>Set your service area and contact info</li>
+            <li>Publish your first service</li>
+          </ul>
+          <button type="button" class="btn btn-white" (click)="setTab('profile')">Complete setup</button>
+        </ng-template>
+      </div>
     </div>
   </div>
 
+  <!-- Workspace -->
   <div class="provider-shell">
     <aside class="provider-nav">
-      <div class="nav-label">Workspace</div>
-      <button type="button" class="nav-item" [class.active]="tab === 'overview'"
-              (click)="setTab('overview')">
-        <span class="nav-icon">📊</span>
-        <span>Overview</span>
-      </button>
-      <button type="button" class="nav-item" [class.active]="tab === 'bookings'"
-              (click)="setTab('bookings')">
-        <span class="nav-icon">📅</span>
-        <span>Bookings</span>
-        <span class="nav-count" *ngIf="pendingCount">{{ pendingCount }}</span>
-      </button>
-      <button type="button" class="nav-item" [class.active]="tab === 'services'"
-              (click)="setTab('services')">
-        <span class="nav-icon">🛠️</span>
-        <span>My services</span>
-      </button>
-      <button type="button" class="nav-item" [class.active]="tab === 'categories'"
-              (click)="setTab('categories')">
-        <span class="nav-icon">🏷️</span>
-        <span>Categories</span>
-        <span class="nav-count" *ngIf="pendingCategoryRequests.length">{{ pendingCategoryRequests.length }}</span>
-      </button>
-      <button type="button" class="nav-item" [class.active]="tab === 'reviews'"
-              (click)="setTab('reviews')">
-        <span class="nav-icon">★</span>
-        <span>Reviews</span>
-      </button>
-      <button type="button" class="nav-item" [class.active]="tab === 'profile'"
-              (click)="setTab('profile')">
-        <span class="nav-icon">🏪</span>
-        <span>Business profile</span>
-      </button>
-
-      <div class="nav-tip" *ngIf="profile">
-        <strong>Tip</strong>
-        Keep your services and prices fresh — customers book the pros with the
-        clearest listings.
-      </div>
+      <div class="nav-workspace-label">Workspace</div>
+      <nav class="nav-list" aria-label="Provider studio sections">
+        <button type="button" class="nav-item" [class.active]="tab === 'overview'" (click)="setTab('overview')"><span class="nav-icon">▣</span><span class="nav-text">Overview</span></button>
+        <button type="button" class="nav-item" [class.active]="tab === 'bookings'" (click)="setTab('bookings')"><span class="nav-icon">📅</span><span class="nav-text">Bookings</span><span class="nav-badge" *ngIf="pendingCount">{{ pendingCount }}</span></button>
+        <button type="button" class="nav-item" [class.active]="tab === 'services'" (click)="setTab('services')"><span class="nav-icon">🛠️</span><span class="nav-text">My Services</span></button>
+        <button type="button" class="nav-item" [class.active]="tab === 'categories'" (click)="setTab('categories')"><span class="nav-icon">📂</span><span class="nav-text">Categories</span><span class="nav-badge" *ngIf="pendingCategoryRequests.length">{{ pendingCategoryRequests.length }}</span></button>
+        <button type="button" class="nav-item" [class.active]="tab === 'reviews'" (click)="setTab('reviews')"><span class="nav-icon">⭐</span><span class="nav-text">Reviews</span></button>
+        <button type="button" class="nav-item" [class.active]="tab === 'subscription'" (click)="setTab('subscription')"><span class="nav-icon">💳</span><span class="nav-text">Subscription</span><span class="nav-badge" *ngIf="subscriptionStatus?.hasActiveSubscription">Active</span></button>
+        <button type="button" class="nav-item" [class.active]="tab === 'profile'" (click)="setTab('profile')"><span class="nav-icon">🏢</span><span class="nav-text">Business Profile</span></button>
+      </nav>
+      <div class="nav-tip"><span class="tip-icon">💡</span><p>Keep your profile and services up to date to get more bookings.</p></div>
     </aside>
 
-    <div class="provider-content">
-      <div class="loading-card" *ngIf="loading">
+    <main class="provider-content">
+      <!-- Loading -->
+      <div class="loading-state" *ngIf="loading">
         <span class="spinner dark"></span>
         <p>Loading your workspace…</p>
       </div>
 
       <ng-container *ngIf="!loading">
-        <!-- ── Overview ─────────────────────────────────── -->
+        <!-- Overview -->
         <section class="panel" *ngIf="tab === 'overview'">
+
+          <!-- Onboarding Banner -->
           <div class="onboard-banner" *ngIf="!profile">
-            <div>
+            <div class="onboard-banner-copy">
               <h2>Finish your provider profile</h2>
               <p>Add your business details and your first service to appear in search results.</p>
             </div>
-            <button type="button" class="btn btn-primary" (click)="setTab('profile')">
-              Complete setup
-            </button>
+            <button type="button" class="btn btn-primary" (click)="setTab('profile')">Complete setup →</button>
           </div>
 
           <ng-container *ngIf="profile">
+            <div class="panel-head overview-head">
+              <div>
+                <span class="section-kicker">Dashboard</span>
+                <h2 class="panel-title">Overview</h2>
+                <p class="panel-subtitle">Your performance, schedule, and storefront health at a glance.</p>
+              </div>
+              <div class="panel-head-tools">
+                <span class="count-chip" *ngIf="stats">{{ stats.pendingBookings || 0 }} pending</span>
+              </div>
+            </div>
+            <!-- Stat Cards -->
             <div class="stat-grid">
               <div class="stat-card">
                 <span class="stat-icon blue">📅</span>
-                <strong>{{ stats?.totalBookings || 0 }}</strong>
-                <span>Total bookings</span>
+                <strong class="stat-value">{{ stats?.totalBookings || 0 }}</strong>
+                <span class="stat-label">Total Bookings</span>
               </div>
               <div class="stat-card">
                 <span class="stat-icon amber">⏳</span>
-                <strong>{{ stats?.pendingBookings || 0 }}</strong>
-                <span>Awaiting response</span>
+                <strong class="stat-value">{{ stats?.pendingBookings || 0 }}</strong>
+                <span class="stat-label">Awaiting Response</span>
               </div>
               <div class="stat-card">
                 <span class="stat-icon green">✓</span>
-                <strong>{{ stats?.todayBookings || 0 }}</strong>
-                <span>Scheduled today</span>
+                <strong class="stat-value">{{ stats?.todayBookings || 0 }}</strong>
+                <span class="stat-label">Scheduled Today</span>
               </div>
               <div class="stat-card">
                 <span class="stat-icon violet">₹</span>
-                <strong>{{ money(stats?.totalEarnings || 0) }}</strong>
-                <span>Completed earnings</span>
+                <strong class="stat-value">{{ money(stats?.totalEarnings || 0) }}</strong>
+                <span class="stat-label">Completed Earnings</span>
               </div>
               <div class="stat-card">
                 <span class="stat-icon teal">₹</span>
-                <strong>{{ money(thisMonthEarnings) }}</strong>
-                <span>This month earnings</span>
+                <strong class="stat-value">{{ money(thisMonthEarnings) }}</strong>
+                <span class="stat-label">This Month</span>
               </div>
               <div class="stat-card">
                 <span class="stat-icon rose">★</span>
-                <strong>{{ stats?.averageRating || 0 }}</strong>
-                <span>{{ stats?.reviewCount || 0 }} reviews</span>
+                <strong class="stat-value">{{ stats?.averageRating || 0 }}</strong>
+                <span class="stat-label">{{ stats?.reviewCount || 0 }} Reviews</span>
               </div>
               <div class="stat-card">
                 <span class="stat-icon teal">🛠️</span>
-                <strong>{{ stats?.activeServices || 0 }}</strong>
-                <span>Live services</span>
+                <strong class="stat-value">{{ stats?.activeServices || 0 }}</strong>
+                <span class="stat-label">Live Services</span>
               </div>
             </div>
 
+            <!-- Overview 2-column grid -->
             <div class="overview-grid">
-              <div class="card">
-                <div class="card-head">
-                  <div>
-                    <h2>Today's schedule</h2>
-                    <p>Jobs planned for today that need your attention</p>
-                  </div>
-                  <button type="button" class="link-btn" (click)="setTab('bookings')">
-                    View all
-                  </button>
-                </div>
+              <!-- Left column -->
+              <div class="overview-main">
 
-                <div class="empty-state" *ngIf="!todayBookings.length">
-                  <span>📅</span>
-                  <h3>No jobs scheduled today</h3>
-                  <p>New requests and accepted jobs for today will appear here.</p>
-                </div>
-
-                <div class="mini-booking" *ngFor="let booking of todayBookings">
-                  <div class="mini-main">
-                    <div class="mini-top">
-                      <strong>{{ formatService(booking.service) }}</strong>
-                      <span class="status" [class]="'status ' + booking.status.toLowerCase()">
-                        {{ booking.status }}
-                      </span>
+                <!-- Today's Schedule -->
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2 class="card-title">Today's Schedule</h2>
+                      <p class="card-subtitle">Jobs planned for today that need your attention</p>
                     </div>
-                    <p>{{ booking.customerName }} · {{ prettyDate(booking.date) }}</p>
-                    <p class="mini-location">
-                      <a [href]="mapUrl(booking.address, booking.latitude, booking.longitude)"
-                         target="_blank" rel="noopener" title="Open location in Google Maps">
-                        📍 {{ booking.address || 'Location not provided' }}
-                      </a>
-                      <span class="exact-pin-badge" *ngIf="hasExactPin(booking)">Exact pin</span>
-                    </p>
+                    <button type="button" class="text-link" (click)="setTab('bookings')">View all →</button>
                   </div>
-                  <div class="mini-actions">
-                    <span class="mini-price">{{ money(booking.price) }}</span>
-                    <a *ngIf="telHref(booking.customerPhone) as phoneHref" [href]="phoneHref"
-                       class="link-btn" title="Call customer">Call</a>
+
+                  <div class="empty-state" *ngIf="!todayBookings.length">
+                    <span class="empty-icon">📅</span>
+                    <h3>No jobs today</h3>
+                    <p>New requests and accepted jobs for today will appear here.</p>
+                  </div>
+
+                  <div class="mini-booking" *ngFor="let booking of todayBookings">
+                    <div class="mb-main">
+                      <div class="mb-title-row">
+                        <strong>{{ formatService(booking.service) }}</strong>
+                        <span class="status-badge" [ngClass]="booking.status.toLowerCase()">{{ booking.status }}</span>
+                      </div>
+                      <p class="mb-meta">{{ booking.customerName }} · {{ prettyDate(booking.date) }}</p>
+                      <p class="mb-location">
+                        <a [href]="mapUrl(booking.address, booking.latitude, booking.longitude)" target="_blank" rel="noopener" title="Open in Google Maps">
+                          📍 {{ booking.address || 'Location not provided' }}
+                        </a>
+                        <span class="exact-pin" *ngIf="hasExactPin(booking)">Exact pin</span>
+                      </p>
+                    </div>
+                    <div class="mb-side">
+                      <span class="mb-price">{{ money(booking.price) }}</span>
+                      <a *ngIf="telHref(booking.customerPhone) as phoneHref" [href]="phoneHref" class="text-link">Call</a>
+                    </div>
                   </div>
                 </div>
+
+                <!-- Recent Bookings -->
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2 class="card-title">Recent Bookings</h2>
+                      <p class="card-subtitle">Your latest customer requests</p>
+                    </div>
+                    <button type="button" class="text-link" (click)="setTab('bookings')">View all →</button>
+                  </div>
+
+                  <div class="empty-state" *ngIf="!recentBookings.length">
+                    <span class="empty-icon">📋</span>
+                    <h3>No bookings yet</h3>
+                    <p>Publish your services and share your profile to get your first job.</p>
+                    <button type="button" class="btn btn-primary btn-sm" (click)="setTab('services')">Add a service</button>
+                  </div>
+
+                  <div class="mini-booking compact" *ngFor="let booking of recentBookings">
+                    <div class="mb-main">
+                      <div class="mb-title-row">
+                        <strong>{{ formatService(booking.service) }}</strong>
+                        <span class="status-badge" [ngClass]="booking.status.toLowerCase()">{{ booking.status }}</span>
+                      </div>
+                      <p class="mb-meta">{{ booking.customerName }} · {{ prettyDate(booking.date) }}</p>
+                    </div>
+                    <span class="mb-price">{{ money(booking.price) }}</span>
+                  </div>
+                </div>
+
               </div>
 
-              <div class="card">
-                <div class="card-head">
-                  <div>
-                    <h2>Recent bookings</h2>
-                    <p>Your latest customer requests</p>
-                  </div>
-                  <button type="button" class="link-btn" (click)="setTab('bookings')">
-                    View all
-                  </button>
-                </div>
+              <!-- Right column (side stack) -->
+              <div class="overview-side">
 
-                <div class="empty-state" *ngIf="!recentBookings.length">
-                  <span>📭</span>
-                  <h3>No bookings yet</h3>
-                  <p>Publish your services and share your profile to get your first job.</p>
-                  <button type="button" class="btn btn-primary btn-sm"
-                          (click)="setTab('services')">Add a service</button>
-                </div>
-
-                <div class="mini-booking" *ngFor="let booking of recentBookings">
-                  <div class="mini-main">
-                    <div class="mini-top">
-                      <strong>{{ formatService(booking.service) }}</strong>
-                      <span class="status" [class]="'status ' + booking.status.toLowerCase()">
-                        {{ booking.status }}
-                      </span>
-                    </div>
-                    <p>{{ booking.customerName }} · {{ prettyDate(booking.date) }}</p>
-                  </div>
-                  <span class="mini-price">{{ money(booking.price) }}</span>
-                </div>
-              </div>
-
-              <div class="side-stack">
-                <div class="card completeness" [ngClass]="completenessTone">
-                  <div class="completeness-head">
+                <!-- Storefront Health -->
+                <div class="card completeness-card" [ngClass]="completenessTone">
+                  <div class="completeness-top">
                     <div>
                       <span class="tag">Storefront health</span>
-                      <h3>{{ completenessHeadline }}</h3>
+                      <h3 class="completeness-headline">{{ completenessHeadline }}</h3>
                     </div>
                     <div class="completeness-ring" [style.--score]="completenessScore + '%'">
-                      <strong>{{ completenessScore }}%</strong>
+                      <span>{{ completenessScore }}%</span>
                     </div>
                   </div>
-                  <div class="meter" aria-hidden="true">
-                    <span [style.width.%]="completenessScore"></span>
+                  <div class="progress-bar">
+                    <span class="progress-fill" [style.width.%]="completenessScore"></span>
                   </div>
-                  <p class="completeness-count">
-                    {{ completenessDone }} of {{ completenessTotal }} steps complete
-                  </p>
-                  <button type="button" class="completeness-next" *ngIf="completenessNext"
+                  <p class="completeness-steps">{{ completenessDone }} of {{ completenessTotal }} steps complete</p>
+                  <button type="button" class="completeness-next-btn" *ngIf="completenessNext"
                           (click)="openCompletenessStep(completenessNext)">
-                    <span class="next-icon">→</span>
-                    <span>
+                    <span class="next-arrow">→</span>
+                    <span class="next-content">
                       <strong>{{ completenessNext.label }}</strong>
-                      <small>{{ completenessNext.hint }}</small>
+                      <span>{{ completenessNext.hint }}</span>
                     </span>
                   </button>
                   <p class="completeness-win" *ngIf="!completenessNext">
@@ -248,62 +259,83 @@
                   </p>
                 </div>
 
-                <div class="card profile-snap">
-                  <div class="snap-media">
-                    <img [src]="profile.image" [alt]="profile.businessName">
+                <!-- Profile Snapshot -->
+                <div class="card profile-snap-card">
+                  <div class="snap-header">
+                    <h3 class="snap-title">Storefront snapshot</h3>
+                    <span class="tag">{{ profile.serviceArea }}</span>
                   </div>
                   <div class="snap-body">
-                    <span class="tag">{{ profile.serviceArea }}</span>
-                    <h3>{{ profile.businessName }}</h3>
-                    <p>{{ profile.description || 'Add a short description so customers know what makes you different.' }}</p>
-                    <div class="snap-meta">
-                      <span>{{ profile.experience }} yrs exp</span>
-                      <span>{{ profile.activeServices }} services</span>
+                    <div class="snap-media" [class.empty]="!hasProviderStorefrontPhoto">
+                      <img *ngIf="providerStorefrontPhoto as storefrontPhoto"
+                           [src]="storefrontPhoto"
+                           [alt]="profile.businessName">
+                      <div class="snap-placeholder" *ngIf="!hasProviderStorefrontPhoto">
+                        <span class="placeholder-emoji">🏢</span>
+                        <small>Add your provider photo</small>
+                      </div>
                     </div>
-                    <button type="button" class="btn btn-secondary btn-sm"
-                            (click)="setTab('profile')">Edit profile</button>
+                    <div class="snap-details">
+                      <h3>{{ profile.businessName }}</h3>
+                      <p>{{ profile.description || 'Add a short description so customers know what makes you different.' }}</p>
+                      <div class="snap-meta-row">
+                        <span>Experience</span>
+                        <strong>{{ profile.experience }} yrs</strong>
+                      </div>
+                      <div class="snap-meta-row">
+                        <span>Active services</span>
+                        <strong>{{ profile.activeServices }}</strong>
+                      </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="setTab('profile')">Edit profile</button>
                   </div>
                 </div>
 
-                <div class="card quick-actions">
-                  <h3>Quick actions</h3>
-                  <button type="button" (click)="setTab('services'); openNewService()">
-                    <span>＋</span> Add a new service
-                  </button>
-                  <button type="button" (click)="setTab('categories')">
-                    <span>🏷️</span> Browse & propose categories
-                  </button>
-                  <button type="button" (click)="setTab('bookings')">
-                    <span>📅</span> Respond to bookings
-                  </button>
-                  <a [routerLink]="['/providers', profile.id]">
-                    <span>👁</span> Preview storefront
-                  </a>
+                <!-- Quick Actions -->
+                <div class="card quick-actions-card">
+                  <h3 class="qa-title">Quick Actions</h3>
+                  <div class="qa-list">
+                    <button type="button" class="qa-item" (click)="setTab('services'); openNewService()">
+                      <span class="qa-icon">+</span>
+                      <span>Add a new service</span>
+                    </button>
+                    <button type="button" class="qa-item" (click)="setTab('categories')">
+                      <span class="qa-icon">📂</span>
+                      <span>Browse &amp; propose categories</span>
+                    </button>
+                    <button type="button" class="qa-item" (click)="setTab('bookings')">
+                      <span class="qa-icon">📅</span>
+                      <span>Respond to bookings</span>
+                    </button>
+                    <a class="qa-item" [routerLink]="['/providers', profile.id]">
+                      <span class="qa-icon">🏪</span>
+                      <span>Preview storefront</span>
+                    </a>
+                  </div>
                 </div>
+
               </div>
             </div>
           </ng-container>
         </section>
 
-        <!-- ── Bookings ─────────────────────────────────── -->
-        <section class="panel" *ngIf="tab === 'bookings'">
+        <!-- Bookings -->
+        <section class="panel centered-page" *ngIf="tab === 'bookings'">
           <div class="panel-head">
             <div>
-              <h2>Booking requests</h2>
-              <p>Accept jobs, mark work as done, or decline politely.</p>
+              <h2 class="panel-title">Booking Requests</h2>
+              <p class="panel-subtitle">Accept jobs, mark work as done, or decline politely.</p>
             </div>
-            <div class="head-tools">
+            <div class="panel-head-tools">
               <span class="count-chip">{{ filteredBookings.length }} shown</span>
-              <button type="button" class="btn btn-secondary btn-sm export-btn"
-                      (click)="exportBookingsCsv()">
-                ⬇ Export CSV
-              </button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="exportBookingsCsv()">↓ Export CSV</button>
             </div>
           </div>
 
+          <!-- Search -->
           <div class="booking-toolbar">
-            <div class="search-field">
-              <span class="search-icon" aria-hidden="true">🔍</span>
+            <div class="search-bar">
+              <span class="search-icon" aria-hidden="true">⌕</span>
               <input type="search" name="bookingSearch"
                      [(ngModel)]="bookingSearch"
                      placeholder="Search by customer, service, address or booking #"
@@ -311,132 +343,122 @@
               <button type="button" class="search-clear" *ngIf="bookingSearchTerm"
                       (click)="clearBookingSearch()" aria-label="Clear search">✕</button>
             </div>
-            <span class="search-summary" *ngIf="bookingSearchTerm">
-              Matching “{{ bookingSearchTerm }}”
-            </span>
+            <p class="search-hint" *ngIf="bookingSearchTerm">Matching "{{ bookingSearchTerm }}"</p>
           </div>
 
-          <div class="filter-row">
-            <button type="button" *ngFor="let filter of bookingFilters"
-                    class="filter-pill"
+          <!-- Filter pills -->
+          <div class="filter-pills">
+            <button type="button" class="filter-pill"
+                    *ngFor="let filter of bookingFilters"
                     [class.active]="bookingFilter === filter"
                     (click)="bookingFilter = filter">
               {{ filter }}
-              <span *ngIf="filter !== 'All'">{{ statusCount(filter) }}</span>
+              <span class="pill-count" *ngIf="filter !== 'All'">{{ statusCount(filter) }}</span>
             </button>
           </div>
 
-          <div class="empty-state big" *ngIf="!filteredBookings.length">
-            <span>📭</span>
+          <!-- Empty state -->
+          <div class="empty-state large" *ngIf="!filteredBookings.length">
+            <span class="empty-icon">📋</span>
             <h3>{{ bookingSearchTerm ? 'No matching bookings' : 'Nothing here yet' }}</h3>
-            <p *ngIf="bookingSearchTerm">
-              Try a different customer name, service or status — or clear the search.
-            </p>
-            <p *ngIf="!bookingSearchTerm">
-              When customers book your services, requests will appear in this list.
-            </p>
+            <p *ngIf="bookingSearchTerm">Try a different customer name, service, or status — or clear the search.</p>
+            <p *ngIf="!bookingSearchTerm">When customers book your services, requests will appear in this list.</p>
             <button type="button" class="btn btn-secondary btn-sm" *ngIf="bookingSearchTerm"
                     (click)="clearBookingSearch()">Clear search</button>
           </div>
 
+          <!-- Booking list -->
           <div class="booking-list" *ngIf="filteredBookings.length">
-            <article class="booking-row" *ngFor="let booking of filteredBookings">
-              <div class="booking-main">
-                <div class="booking-title">
-                  <h3>{{ formatService(booking.service) }}</h3>
-                  <span class="status" [class]="'status ' + booking.status.toLowerCase()">
-                    {{ booking.status }}
-                  </span>
+            <article class="booking-card" *ngFor="let booking of filteredBookings">
+              <div class="booking-card-main">
+                <div class="booking-title-row">
+                  <h3 class="booking-service-name">{{ formatService(booking.service) }}</h3>
+                  <span class="status-badge" [ngClass]="booking.status.toLowerCase()">{{ booking.status }}</span>
                 </div>
                 <div class="booking-meta">
                   <span>👤 {{ booking.customerName }}</span>
                   <span>📅 {{ prettyDate(booking.date) }}</span>
-                  <span class="booking-location-wrap">
-                    <a class="booking-location"
-                       [href]="mapUrl(booking.address, booking.latitude, booking.longitude)"
-                       target="_blank" rel="noopener"
-                       title="Open this location in Google Maps">📍 {{ booking.address }}</a>
-                    <span class="exact-pin-badge" *ngIf="hasExactPin(booking)">Exact pin</span>
+                  <span class="booking-loc-wrap">
+                    <a class="booking-loc" [href]="mapUrl(booking.address, booking.latitude, booking.longitude)"
+                       target="_blank" rel="noopener" title="Open in Google Maps">📍 {{ booking.address }}</a>
+                    <span class="exact-pin" *ngIf="hasExactPin(booking)">Exact pin</span>
                   </span>
-                  <span class="price">{{ money(booking.price) }}</span>
+                  <span class="booking-price">{{ money(booking.price) }}</span>
                 </div>
-                <p class="booking-problem" *ngIf="booking.problem">
-                  “{{ booking.problem }}”
-                </p>
-                <div class="booking-contact">
-                  <a *ngIf="booking.customerEmail" [href]="'mailto:' + booking.customerEmail">{{ booking.customerEmail }}</a>
-                  <a *ngIf="telHref(booking.customerPhone) as phoneHref" [href]="phoneHref">{{ booking.customerPhone }}</a>
+                <blockquote class="booking-problem" *ngIf="booking.problem">"{{ booking.problem }}"</blockquote>
+                <div class="booking-contacts">
+                  <a *ngIf="booking.customerEmail" [href]="'mailto:' + booking.customerEmail" class="contact-link">{{ booking.customerEmail }}</a>
+                  <a *ngIf="telHref(booking.customerPhone) as phoneHref" [href]="phoneHref" class="contact-link">{{ booking.customerPhone }}</a>
                 </div>
               </div>
-
-              <div class="booking-actions">
+              <div class="booking-card-actions">
                 <ng-container *ngIf="booking.status === 'Pending'">
-                  <button type="button" class="btn btn-primary btn-sm"
-                          (click)="setBookingStatus(booking, 'Accepted')">Accept job</button>
-                  <button type="button" class="btn btn-ghost btn-sm"
-                          (click)="setBookingStatus(booking, 'Cancelled')">Decline</button>
+                  <button type="button" class="btn btn-primary btn-sm" (click)="setBookingStatus(booking, 'Accepted')">Accept job</button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="setBookingStatus(booking, 'Cancelled')">Decline</button>
                 </ng-container>
                 <ng-container *ngIf="booking.status === 'Accepted'">
-                  <button type="button" class="btn btn-primary btn-sm"
-                          (click)="setBookingStatus(booking, 'Completed')">Mark completed</button>
-                  <button type="button" class="btn btn-ghost btn-sm"
-                          (click)="setBookingStatus(booking, 'Cancelled')">Cancel</button>
+                  <button type="button" class="btn btn-primary btn-sm" (click)="setBookingStatus(booking, 'Completed')">Mark completed</button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="setBookingStatus(booking, 'Cancelled')">Cancel</button>
                 </ng-container>
-                <span class="booking-closed" *ngIf="booking.status === 'Completed'">Job closed</span>
-                <span class="booking-closed" *ngIf="booking.status === 'Cancelled'">Cancelled</span>
+                <span class="booking-closed" *ngIf="booking.status === 'Completed'">Job closed ✓</span>
+                <span class="booking-closed muted" *ngIf="booking.status === 'Cancelled'">Cancelled</span>
               </div>
             </article>
           </div>
         </section>
 
-        <!-- ── Services ─────────────────────────────────── -->
-        <section class="panel" *ngIf="tab === 'services'">
+        <!-- Services -->
+        <section class="panel centered-page" *ngIf="tab === 'services'">
           <div class="panel-head">
             <div>
-              <h2>My services</h2>
-              <p>These are the jobs customers can book from your storefront.</p>
+              <h2 class="panel-title">My Services <span class="service-count-pill" *ngIf="services.length">{{ services.length }}</span></h2>
+              <p class="panel-subtitle">These are the jobs customers can book from your storefront.</p>
             </div>
-            <button type="button" class="btn btn-primary" *ngIf="profile"
-                    (click)="openNewService()">＋ Add service</button>
+            <button type="button" class="btn btn-primary" *ngIf="profile" (click)="openNewService()" [disabled]="!subscriptionStatus?.hasActiveSubscription">+ Add Service</button>
           </div>
 
+          <!-- No profile banner -->
           <div class="onboard-banner" *ngIf="!profile">
-            <div>
+            <div class="onboard-banner-copy">
               <h2>Create your profile first</h2>
               <p>You need a business profile before adding services.</p>
             </div>
-            <button type="button" class="btn btn-primary" (click)="setTab('profile')">
-              Set up profile
-            </button>
+            <button type="button" class="btn btn-primary" (click)="setTab('profile')">Set up profile →</button>
           </div>
 
+          <!-- Subscription required banner -->
+          <div class="onboard-banner sub-gate-banner" *ngIf="profile && !subscriptionStatus?.hasActiveSubscription">
+            <div class="onboard-banner-copy">
+              <h2>Subscription required to add services</h2>
+              <p>Choose a 1-month, 3-month or 12-month provider subscription to add and provide your services on FixNear. Payments are securely processed via Razorpay.</p>
+            </div>
+            <button type="button" class="btn btn-primary" (click)="setTab('subscription')">View plans</button>
+          </div>
+
+          <!-- Service form card -->
           <form class="service-form card" *ngIf="showServiceForm" (ngSubmit)="saveService()">
-            <div class="form-head">
-              <h3>{{ serviceForm.id ? 'Edit service' : 'New service' }}</h3>
-              <button type="button" class="icon-btn" (click)="cancelServiceForm()"
-                      aria-label="Close form">✕</button>
+            <div class="form-card-head">
+              <h3>{{ serviceForm.id ? 'Edit Service' : 'New Service' }}</h3>
+              <button type="button" class="icon-close-btn" (click)="cancelServiceForm()" aria-label="Close form">✕</button>
             </div>
 
             <div class="form-grid">
               <div class="field">
                 <label for="serviceCategory">Category</label>
-                <select id="serviceCategory" name="serviceCategory"
-                        [(ngModel)]="serviceForm.categoryId">
+                <select id="serviceCategory" name="serviceCategory" [(ngModel)]="serviceForm.categoryId">
                   <option [ngValue]="null">Choose a category</option>
-                  <option *ngFor="let cat of categories" [ngValue]="cat.id">
-                    {{ cat.icon }} {{ cat.name }}
-                  </option>
+                  <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.icon }} {{ cat.name }}</option>
                 </select>
               </div>
 
-              <div class="field full category-request-block" *ngIf="profile">
-                <div class="category-request-head">
+              <!-- Can't find category block -->
+              <div class="field full cant-find-block" *ngIf="profile">
+                <div class="cant-find-row">
                   <div>
-                    <strong>Can’t find the right category?</strong>
-                    <p>Ask the FixNear admin team to add it. Approved categories appear in this list for every provider.</p>
+                    <strong>Can't find the right category?</strong>
+                    <p>Ask the FixNear admin team to add it. ✓ Approved categories appear for every provider.</p>
                   </div>
-                  <button type="button" class="btn btn-ghost btn-sm request-category-btn"
-                          id="requestCategoryBtn" (click)="openCategoryRequest()">
+                  <button type="button" class="btn btn-ghost btn-sm" id="requestCategoryBtn" (click)="openCategoryRequest()">
                     + Request category
                   </button>
                 </div>
@@ -455,41 +477,34 @@
                               [(ngModel)]="categoryRequestDescription"
                               placeholder="Tell the admin team what customers would book."></textarea>
                   </div>
-                  <div class="category-request-actions">
-                    <button type="button" class="btn btn-ghost btn-sm"
-                            (click)="cancelCategoryRequest()">Cancel</button>
-                    <button type="button" class="btn btn-primary btn-sm"
-                            id="submitCategoryRequest"
-                            [disabled]="savingCategoryRequest"
-                            (click)="submitCategoryRequest()">
+                  <div class="inline-form-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="cancelCategoryRequest()">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="submitCategoryRequest"
+                            [disabled]="savingCategoryRequest" (click)="submitCategoryRequest()">
                       <span class="spinner" *ngIf="savingCategoryRequest"></span>
                       {{ savingCategoryRequest ? 'Sending…' : 'Send for approval' }}
                     </button>
                   </div>
                 </div>
 
-                <div class="category-request-history" *ngIf="categoryRequests.length">
-                  <div class="category-request-history-head">
-                    <span class="pending-label">Your category requests</span>
-                    <button type="button" class="link-btn" (click)="refreshCategoryData()">
-                      Refresh status
-                    </button>
+                <div class="cat-request-history" *ngIf="categoryRequests.length">
+                  <div class="cat-history-head">
+                    <span>Your category requests</span>
+                    <button type="button" class="text-link" (click)="refreshCategoryData()">Refresh status</button>
                   </div>
-                  <div class="category-request-chip"
-                       *ngFor="let req of latestCategoryRequests"
-                       [ngClass]="'request-' + req.status.toLowerCase()">
-                    <span class="request-name">{{ req.name }}</span>
-                    <span class="request-status">{{ req.status }}</span>
-                    <span class="request-note" *ngIf="req.adminNote">“{{ req.adminNote }}”</span>
+                  <div class="cat-request-chip" *ngFor="let req of latestCategoryRequests"
+                       [ngClass]="'req-' + req.status.toLowerCase()">
+                    <span class="req-name">{{ req.name }}</span>
+                    <span class="req-status">{{ req.status }}</span>
+                    <span class="req-note" *ngIf="req.adminNote">"{{ req.adminNote }}"</span>
                   </div>
                 </div>
               </div>
 
               <div class="field">
                 <label for="serviceName">Service name</label>
-                <input id="serviceName" name="serviceName"
-                       [(ngModel)]="serviceForm.serviceName"
-                       placeholder="e.g. Fan & light installation">
+                <input id="serviceName" name="serviceName" [(ngModel)]="serviceForm.serviceName"
+                       placeholder="e.g. Fan &amp; light installation">
               </div>
 
               <div class="field">
@@ -498,30 +513,28 @@
                        [(ngModel)]="serviceForm.basePrice" placeholder="499">
               </div>
 
+              <!-- Service photo -->
               <div class="field full service-photo-field">
                 <label>Service photo</label>
-                <div class="service-photo">
+                <div class="service-photo-layout">
                   <div class="service-photo-preview">
                     <img [src]="serviceFormImage" [alt]="serviceForm.serviceName || 'Service photo'">
-                    <span class="spinner" *ngIf="uploadingServicePhoto"></span>
+                    <span class="spinner overlay-spinner" *ngIf="uploadingServicePhoto"></span>
                   </div>
                   <div class="service-photo-copy">
                     <p>Show customers the finished work — listings with a real photo get booked more often.</p>
-                    <div class="service-photo-actions">
+                    <div class="photo-action-row">
                       <label class="btn btn-secondary btn-sm upload-btn">
                         <span class="spinner" *ngIf="uploadingServicePhoto"></span>
-                        {{ uploadingServicePhoto
-                            ? 'Uploading…'
-                            : (serviceFormHasCustomImage ? 'Replace photo' : 'Upload photo') }}
+                        {{ uploadingServicePhoto ? 'Uploading…' : (serviceFormHasCustomImage ? 'Replace photo' : 'Upload photo') }}
                         <input type="file" accept=".jpg,.jpeg,.png,.webp"
                                (change)="onServicePhotoSelected($event)"
                                [disabled]="uploadingServicePhoto">
                       </label>
-                      <button type="button" class="btn btn-ghost btn-sm"
-                              *ngIf="serviceFormHasCustomImage"
+                      <button type="button" class="btn btn-ghost btn-sm" *ngIf="serviceFormHasCustomImage"
                               (click)="removeServicePhoto()">Remove photo</button>
                     </div>
-                    <span class="hint">JPG, PNG or WEBP · max 5 MB · we fall back to a category photo if you skip this</span>
+                    <span class="field-hint">JPG, PNG or WEBP · max 5 MB · Falls back to category photo if skipped</span>
                   </div>
                 </div>
               </div>
@@ -533,18 +546,15 @@
                           placeholder="What is included, how long it takes, parts policy…"></textarea>
               </div>
 
-              <label class="switch-field">
-                <input type="checkbox" name="serviceActive"
-                       [(ngModel)]="serviceForm.isActive">
-                <span class="switch"></span>
-                <span>Visible to customers</span>
+              <label class="toggle-field">
+                <input type="checkbox" name="serviceActive" [(ngModel)]="serviceForm.isActive">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-label">Visible to customers</span>
               </label>
             </div>
 
-            <div class="form-actions">
-              <button type="button" class="btn btn-ghost" (click)="cancelServiceForm()">
-                Cancel
-              </button>
+            <div class="form-footer">
+              <button type="button" class="btn btn-ghost" (click)="cancelServiceForm()">Cancel</button>
               <button type="submit" class="btn btn-primary" [disabled]="savingService">
                 <span class="spinner" *ngIf="savingService"></span>
                 {{ savingService ? 'Saving…' : (serviceForm.id ? 'Save changes' : 'Add service') }}
@@ -552,82 +562,94 @@
             </div>
           </form>
 
-          <div class="empty-state big" *ngIf="profile && !services.length && !showServiceForm">
-            <span>🛠️</span>
+          <!-- Empty -->
+          <div class="empty-state large" *ngIf="profile && !services.length && !showServiceForm">
+            <span class="empty-icon">🛠️</span>
             <h3>No services listed</h3>
             <p>Add your first service so customers can book you.</p>
-            <button type="button" class="btn btn-primary btn-sm" (click)="openNewService()">
-              Add service
-            </button>
+            <button type="button" class="btn btn-primary btn-sm" (click)="openNewService()">Add service</button>
           </div>
 
+          <!-- Service grid -->
           <div class="service-grid" *ngIf="services.length">
-            <article class="service-card" *ngFor="let service of services"
-                     [class.inactive]="!service.isActive">
+            <article class="service-card" *ngFor="let service of services" [class.inactive]="!service.isActive">
               <div class="service-thumb">
                 <img [src]="serviceImage(service)" [alt]="service.serviceName">
               </div>
-              <div class="service-top">
-                <span class="service-cat">{{ service.categoryName }}</span>
-                <span class="status" [class]="'status ' + (service.isActive ? 'accepted' : 'cancelled')">
-                  {{ service.isActive ? 'Live' : 'Hidden' }}
-                </span>
-              </div>
-              <h3>{{ formatService(service.serviceName) }}</h3>
-              <p>{{ service.description || 'No description added yet.' }}</p>
-              <div class="service-bottom">
-                <strong>{{ money(service.basePrice) }}</strong>
-                <span>{{ service.bookingCount }} bookings</span>
-              </div>
-              <div class="service-actions">
-                <button type="button" class="btn btn-ghost btn-sm"
-                        (click)="editService(service)">Edit</button>
-                <button type="button" class="btn btn-ghost btn-sm"
-                        (click)="toggleServiceActive(service)">
-                  {{ service.isActive ? 'Hide' : 'Show' }}
-                </button>
-                <button type="button" class="btn btn-danger btn-sm"
-                        (click)="deleteService(service)">Delete</button>
+              <div class="service-card-body">
+                <div class="service-card-top">
+                  <span class="service-cat-tag">{{ service.categoryName }}</span>
+                  <div class="service-status-badges">
+                    <span class="status-badge" [ngClass]="{
+                      'tag-completed': service.approvalStatus === 'Approved',
+                      'tag-pending': service.approvalStatus === 'Pending',
+                      'tag-cancelled': service.approvalStatus === 'Rejected'
+                    }">{{ service.approvalStatus || 'Approved' }}</span>
+                    <span class="status-badge" [ngClass]="service.isActive ? 'tag-completed' : 'tag-cancelled'">
+                      {{ service.isActive ? 'Visible' : 'Hidden' }}
+                    </span>
+                  </div>
+                </div>
+                <h3 class="service-name">{{ formatService(service.serviceName) }}</h3>
+                <p class="service-desc">{{ service.description || 'No description added yet.' }}</p>
+                <p class="approval-note note-pending" *ngIf="service.approvalStatus === 'Pending'">
+                  ⏳ Sent to admin for approval. Customers can't book this service until it's approved.
+                </p>
+                <p class="approval-note note-rejected" *ngIf="service.approvalStatus === 'Rejected'">
+                  ✕ Rejected by admin. {{ service.adminNote ? ('Reason: ' + service.adminNote) : 'Update and save to request approval again.' }}
+                </p>
+                <p class="approval-note note-approved" *ngIf="service.approvalStatus === 'Approved'">
+                  ✓ Approved{{ service.isActive ? ' and available to customers.' : ', but currently hidden by you.' }}
+                </p>
+                <div class="service-card-footer">
+                  <div class="service-price-row">
+                    <strong>{{ money(service.basePrice) }}</strong>
+                    <span class="booking-count">{{ service.bookingCount }} bookings</span>
+                  </div>
+                  <div class="service-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="editService(service)">Edit</button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="toggleServiceActive(service)">
+                      {{ service.isActive ? 'Hide' : 'Show' }}
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" (click)="deleteService(service)">Delete</button>
+                  </div>
+                </div>
               </div>
             </article>
           </div>
         </section>
 
-        <!-- ── Categories & Proposals ────────────────────── -->
-        <section class="panel" *ngIf="tab === 'categories'">
+        <!-- Categories -->
+        <section class="panel centered-page" *ngIf="tab === 'categories'">
           <div class="panel-head">
             <div>
-              <h2>Service Categories & Specializations</h2>
-              <p>Explore all active platform categories or propose a new trade for admin approval.</p>
+              <h2 class="panel-title">Service Categories &amp; Specializations</h2>
+              <p class="panel-subtitle">Explore all active platform categories or propose a new trade for admin approval.</p>
             </div>
-            <div class="panel-actions">
-              <button type="button" class="btn btn-primary" (click)="openCategoryRequest()">
-                + Propose new category
-              </button>
-            </div>
+            <button type="button" class="btn btn-primary" (click)="openCategoryRequest()">+ Propose Category</button>
           </div>
 
-          <!-- Category Proposal Form Modal / In-Page Card -->
-          <div class="category-proposal-box card" *ngIf="showCategoryRequest">
-            <div class="proposal-box-head">
+          <!-- Category Proposal Form -->
+          <div class="card proposal-form-card" *ngIf="showCategoryRequest">
+            <div class="proposal-form-head">
               <div>
                 <h3>Propose a New Service Category</h3>
                 <p>Tell the admin team about your trade so it can be added to the platform.</p>
               </div>
-              <button type="button" class="btn-close" (click)="cancelCategoryRequest()" aria-label="Close">✕</button>
+              <button type="button" class="icon-close-btn" (click)="cancelCategoryRequest()" aria-label="Close">✕</button>
             </div>
-            <div class="proposal-box-body">
+            <div class="proposal-form-body">
               <div class="field">
                 <label for="newPortalCatName">Category Name <span class="required">*</span></label>
                 <input id="newPortalCatName" type="text" [(ngModel)]="categoryRequestName"
-                       placeholder="e.g. Chimney & Kitchen Hood Cleaning" maxlength="100">
+                       placeholder="e.g. Chimney &amp; Kitchen Hood Cleaning" maxlength="100">
               </div>
               <div class="field">
-                <label for="newPortalCatDesc">Scope of Services & Description <span class="required">*</span></label>
+                <label for="newPortalCatDesc">Scope of Services &amp; Description <span class="required">*</span></label>
                 <textarea id="newPortalCatDesc" rows="3" [(ngModel)]="categoryRequestDescription"
                           placeholder="Describe the typical services customers would book in this category..."></textarea>
               </div>
-              <div class="proposal-box-footer">
+              <div class="form-footer">
                 <button type="button" class="btn btn-ghost" (click)="cancelCategoryRequest()">Cancel</button>
                 <button type="button" class="btn btn-primary" [disabled]="savingCategoryRequest" (click)="submitCategoryRequest()">
                   <span class="spinner" *ngIf="savingCategoryRequest"></span>
@@ -637,119 +659,220 @@
             </div>
           </div>
 
-          <!-- My Proposals Tracker -->
-          <div class="proposals-tracker-card card">
+          <!-- My Proposed Categories tracker -->
+          <div class="card proposals-tracker">
             <div class="tracker-head">
               <div>
                 <h3>My Proposed Categories</h3>
                 <p>Track the approval status of specializations you have requested.</p>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" (click)="refreshCategoryData()">
-                ↻ Refresh status
-              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="refreshCategoryData()">↻ Refresh</button>
             </div>
 
             <div class="proposals-list" *ngIf="categoryRequests.length; else noProposals">
-              <div class="proposal-item" *ngFor="let req of categoryRequests" [ngClass]="'status-' + req.status.toLowerCase()">
-                <div class="proposal-main">
-                  <div class="proposal-title-row">
+              <div class="proposal-row" *ngFor="let req of categoryRequests" [ngClass]="'pstatus-' + req.status.toLowerCase()">
+                <div class="proposal-row-main">
+                  <div class="proposal-name-row">
                     <span class="proposal-name">{{ req.name }}</span>
-                    <span class="proposal-status-badge" [ngClass]="'badge-' + req.status.toLowerCase()">
+                    <span class="proposal-badge" [ngClass]="'badge-' + req.status.toLowerCase()">
                       <span *ngIf="req.status === 'Pending'">⏳ Pending Review</span>
                       <span *ngIf="req.status === 'Approved'">✓ Approved</span>
                       <span *ngIf="req.status === 'Rejected'">✕ Rejected</span>
                     </span>
                   </div>
                   <p class="proposal-desc" *ngIf="req.description">{{ req.description }}</p>
-                  <div class="proposal-meta">
+                  <div class="proposal-footer-row">
                     <span class="proposal-date">Requested on {{ req.createdAt | date:'mediumDate' }}</span>
-                    <span class="admin-feedback" *ngIf="req.adminNote">Admin Note: “{{ req.adminNote }}”</span>
+                    <span class="admin-feedback" *ngIf="req.adminNote">Admin: "{{ req.adminNote }}"</span>
                   </div>
                 </div>
               </div>
             </div>
-
             <ng-template #noProposals>
               <div class="empty-state compact">
-                <p>You haven’t proposed any new categories yet.</p>
-                <button type="button" class="link-btn" (click)="openCategoryRequest()">+ Propose your first category</button>
+                <p>You haven't proposed any new categories yet.</p>
+                <button type="button" class="text-link" (click)="openCategoryRequest()">+ Propose your first category</button>
               </div>
             </ng-template>
           </div>
 
           <!-- Platform Categories Directory -->
-          <div class="categories-directory-card card">
+          <div class="card categories-directory">
             <div class="directory-head">
               <div>
                 <h3>Platform Categories Directory</h3>
                 <p>Currently active categories available for services on FixNear.</p>
               </div>
-              <div class="category-search-wrap">
-                <input type="text" class="category-search-input" [(ngModel)]="categorySearch"
-                       placeholder="🔍 Search categories...">
+              <div class="cat-search-wrap">
+                <input type="text" [(ngModel)]="categorySearch" placeholder="Search categories…">
               </div>
             </div>
-
-            <div class="category-cards-grid">
-              <div class="cat-portal-card" *ngFor="let cat of filteredCategories">
-                <div class="cat-icon">{{ cat.icon || '🏷️' }}</div>
+            <div class="category-grid">
+              <div class="cat-card" *ngFor="let cat of filteredCategories">
+                <span class="cat-emoji">{{ cat.icon || '🏷️' }}</span>
                 <div class="cat-info">
                   <h4>{{ cat.name }}</h4>
                   <p>{{ cat.description || 'Verified local service category.' }}</p>
                 </div>
-                <button type="button" class="btn btn-ghost btn-xs offer-btn" (click)="offerServiceInCategory(cat)">
-                  + Offer Service
-                </button>
+                <button type="button" class="btn btn-ghost btn-xs" (click)="offerServiceInCategory(cat)">+ Offer Service</button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- ── Reviews ──────────────────────────────────── -->
-        <section class="panel" *ngIf="tab === 'reviews'">
+        <!-- Reviews -->
+        <section class="panel centered-page" *ngIf="tab === 'reviews'">
           <div class="panel-head">
             <div>
-              <h2>Customer reviews</h2>
-              <p>What customers say after booking your services.</p>
+              <h2 class="panel-title">Customer Reviews</h2>
+              <p class="panel-subtitle">What customers say after booking your services.</p>
             </div>
           </div>
 
-          <div class="rating-summary card" *ngIf="profile">
-            <div class="big-rating">
-              <strong>{{ profile.rating || '—' }}</strong>
-              <span class="stars">{{ stars(profile.rating) }}</span>
-              <span>{{ profile.reviewCount }} reviews</span>
+          <!-- Rating summary -->
+          <div class="card rating-summary" *ngIf="profile">
+            <div class="rating-big">
+              <strong class="rating-number">{{ profile.rating || '—' }}</strong>
+              <span class="rating-stars">{{ stars(profile.rating) }}</span>
+              <span class="rating-count">{{ profile.reviewCount }} reviews</span>
             </div>
-            <p>Great service keeps your rating high. Reply fast and finish jobs on time.</p>
+            <p class="rating-tip">Great service keeps your rating high. Reply fast and finish jobs on time.</p>
           </div>
 
-          <div class="empty-state big" *ngIf="!reviews.length">
-            <span>⭐</span>
+          <div class="empty-state large" *ngIf="!reviews.length">
+            <span class="empty-icon">★</span>
             <h3>No reviews yet</h3>
             <p>Complete your first bookings to collect reviews.</p>
           </div>
 
           <div class="review-list" *ngIf="reviews.length">
-            <article class="review-row" *ngFor="let review of reviews">
+            <article class="review-card" *ngFor="let review of reviews">
               <div class="review-avatar">{{ review.author.charAt(0) }}</div>
               <div class="review-body">
-                <div class="review-head">
+                <div class="review-header">
                   <strong>{{ review.author }}</strong>
-                  <span class="stars small">{{ stars(review.rating) }}</span>
+                  <span class="review-stars">{{ stars(review.rating) }}</span>
                   <span class="review-date">{{ prettyDate(review.date) }}</span>
                 </div>
-                <p>{{ review.comment }}</p>
+                <p class="review-comment">{{ review.comment }}</p>
               </div>
             </article>
           </div>
         </section>
 
-        <!-- ── Profile ──────────────────────────────────── -->
-        <section class="panel" *ngIf="tab === 'profile'">
+        <!-- Subscription -->
+        <section class="panel centered-page subscription-panel" *ngIf="tab === 'subscription'">
           <div class="panel-head">
             <div>
-              <h2>{{ isOnboarding ? 'Set up your business' : 'Business profile' }}</h2>
-              <p>
+              <h2 class="panel-title">Provider Subscription</h2>
+              <p class="panel-subtitle">Choose a plan to activate your provider services. Pay securely online via Razorpay.</p>
+            </div>
+            <button type="button" class="btn btn-ghost" (click)="loadSubscription()" [disabled]="subscriptionLoading">{{ subscriptionLoading ? 'Refreshing…' : 'Refresh' }}</button>
+          </div>
+
+                    <div class="card sub-current-card" *ngIf="activeSubscription as current" [class.sub-ending-soon]="isSubscriptionEndingSoon">
+            <div class="sub-current-main">
+              <span class="section-kicker">Current plan</span>
+              <h3>{{ current.planName }}</h3>
+              <p class="sub-current-meta">Active until <strong>{{ prettyDate((current.endsAt || '').slice(0,10)) }}</strong> · {{ money(current.amount) }}</p>
+            </div>
+            <span class="sub-status-pill active">Active</span>
+          </div>
+
+          <div class="sub-ending-soon-banner" *ngIf="isSubscriptionEndingSoon && activeSubscription as current">
+            <span class="sub-ending-soon-icon">⚠️</span>
+            <div class="sub-ending-soon-body">
+              <strong>Your subscription ends soon</strong>
+              <p>Your {{ current.planName }} plan ends on {{ prettyDate((current.endsAt || '').slice(0,10)) }} ({{ subscriptionDaysLeft }} day{{ subscriptionDaysLeft === 1 ? '' : 's' }} left). Renew now to keep adding services and receiving bookings.</p>
+            </div>
+            <span class="sub-status-pill ending-soon">Ending soon</span>
+          </div>
+
+          <div class="card sub-current-card muted" *ngIf="!activeSubscription">
+            <div class="sub-current-main">
+              <span class="section-kicker">No active subscription</span>
+              <h3>Get a provider plan</h3>
+              <p class="sub-current-meta">Subscribe to unlock provider service visibility for your selected period. Payment is handled securely via Razorpay.</p>
+            </div>
+            <span class="sub-status-pill">Inactive</span>
+          </div>
+
+          <div class="sub-payment-note">
+            <span class="sub-payment-icon">🔒</span>
+            <div>
+              <strong>Online payment via Razorpay</strong>
+              <p>Choose 1 month (₹499), 3 months (₹899) or 12 months (₹2,299). Payment is collected securely online through Razorpay.</p>
+            </div>
+          </div>
+
+          <div class="sub-load-error" *ngIf="subscriptionLoadFailed">
+            <span class="sub-load-error-icon">⚠️</span>
+            <div>
+              <strong>We couldn't load your subscription status</strong>
+              <p>Showing default plans. If you can't subscribe, restart the backend and apply the database migration, then refresh.</p>
+            </div>
+            <button type="button" class="btn btn-white btn-sm" (click)="loadSubscription()">Retry</button>
+          </div>
+
+          <div class="sub-plan-grid">
+            <article class="sub-plan-card" *ngFor="let plan of plans" [class.recommended]="plan.recommended" [class.plan-starter]="plan.planId==='1M'" [class.plan-popular]="plan.planId==='3M'" [class.plan-annual]="plan.planId==='1Y'">
+              <div class="sub-plan-glow"></div>
+              <div class="sub-plan-top">
+                <span class="sub-plan-icon">{{ plan.planId==='1M' ? '🚀' : plan.planId==='3M' ? '⚡' : '👑' }}</span>
+                <span class="sub-plan-badge" *ngIf="plan.recommended">Best value</span>
+                <span class="sub-plan-badge popular" *ngIf="plan.planId==='3M'">Most popular</span>
+                <span class="sub-plan-badge muted" *ngIf="plan.planId==='1M'">Starter</span>
+              </div>
+              <h3>{{ plan.name }}</h3>
+              <p class="sub-plan-desc">{{ plan.description }}</p>
+              <div class="sub-plan-price">
+                <strong>{{ money(plan.amount) }}</strong>
+                <span>/ {{ plan.durationMonths }} month{{ plan.durationMonths > 1 ? 's' : '' }}</span>
+              </div>
+              <div class="sub-plan-usage">
+                <span class="sub-usage-label">What you get</span>
+                <ul class="sub-plan-features">
+                  <li>Add and publish your services on FixNear</li>
+                  <li>Visible to customers for {{ plan.durationMonths }} month{{ plan.durationMonths > 1 ? 's' : '' }}</li>
+                  <li>Receive and manage customer bookings</li>
+                  <li>Secure online payment via Razorpay</li>
+                </ul>
+              </div>
+              <button type="button" class="btn btn-primary sub-buy-btn" (click)="buySubscription(plan)" [disabled]="!!subscriptionBuyingPlanId || !!activeSubscription">
+                <span *ngIf="subscriptionBuyingPlanId === plan.planId" class="spinner"></span>
+                {{ activeSubscription ? 'Already subscribed' : (subscriptionBuyingPlanId === plan.planId ? 'Processing payment…' : 'Pay online & Subscribe') }}
+              </button>
+            </article>
+          </div>
+
+          <div class="card" *ngIf="subscriptionStatus?.history?.length">
+            <div class="panel-head compact">
+              <div>
+                <h3 class="panel-title">Subscription history</h3>
+                <p class="panel-subtitle">Your recent subscription payments and periods.</p>
+              </div>
+            </div>
+            <div class="sub-history-list">
+              <div class="sub-history-row" *ngFor="let s of subscriptionStatus?.history">
+                <div>
+                  <strong>{{ s.planName }}</strong>
+                  <span class="sub-history-meta">{{ money(s.amount) }} · {{ s.durationMonths }} months</span>
+                </div>
+                <div class="sub-history-right">
+                  <span class="sub-status-pill" [class.active]="s.isActive">{{ s.isActive ? 'Active' : s.status }}</span>
+                  <span class="sub-history-meta" *ngIf="s.endsAt">Ends {{ prettyDate((s.endsAt || '').slice(0,10)) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Profile -->
+        <section class="panel center-header-page" *ngIf="tab === 'profile'">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">{{ isOnboarding ? 'Set up your business' : 'Business Profile' }}</h2>
+              <p class="panel-subtitle">
                 {{ isOnboarding
                     ? 'This information appears on your public FixNear storefront.'
                     : 'Keep your details accurate so customers can find and trust you.' }}
@@ -758,22 +881,30 @@
           </div>
 
           <div class="profile-layout">
+            <!-- Photo card -->
             <div class="card photo-card">
-              <div class="photo-preview">
-                <img [src]="profile?.image || 'assets/services/electrician-wiring-pro-v2.jpg'"
+              <div class="photo-preview" [class.empty]="!hasProviderStorefrontPhoto">
+                <img *ngIf="providerStorefrontPhoto as storefrontPhoto"
+                     [src]="storefrontPhoto"
                      [alt]="profile?.businessName || 'Provider photo'">
+                <div class="photo-placeholder" *ngIf="!hasProviderStorefrontPhoto">
+                  <span class="placeholder-emoji">🏢</span>
+                  <strong>No storefront photo yet</strong>
+                  <small>Upload a photo of you or your work</small>
+                </div>
               </div>
               <h3>Storefront photo</h3>
-              <p>A friendly photo of you or your work builds trust.</p>
+              <p class="photo-hint-text">Only your uploaded provider photo is shown here.</p>
               <label class="btn btn-secondary btn-sm upload-btn">
                 <span class="spinner" *ngIf="uploadingPhoto"></span>
-                {{ uploadingPhoto ? 'Uploading…' : 'Change photo' }}
+                {{ uploadingPhoto ? 'Uploading…' : (hasProviderStorefrontPhoto ? 'Change photo' : 'Upload photo') }}
                 <input type="file" accept=".jpg,.jpeg,.png,.webp"
                        (change)="onPhotoSelected($event)" [disabled]="uploadingPhoto">
               </label>
-              <span class="hint">JPG, PNG or WEBP · max 5 MB</span>
+              <span class="field-hint">JPG, PNG or WEBP · max 5 MB</span>
             </div>
 
+            <!-- Profile form -->
             <form class="card profile-form" (ngSubmit)="saveProfile()">
               <div class="form-grid">
                 <div class="field full">
@@ -816,24 +947,21 @@
                             [maxlength]="maxDescription"
                             [(ngModel)]="profileForm.description"
                             placeholder="Tell customers what you fix, your guarantees, and why they should pick you."></textarea>
-                  <span class="hint">{{ profileForm.description.length }}/{{ maxDescription }}</span>
+                  <span class="field-hint char-count">{{ profileForm.description.length }}/{{ maxDescription }}</span>
                 </div>
               </div>
 
+              <!-- Onboarding: first service section -->
               <ng-container *ngIf="isOnboarding">
                 <div class="onboard-divider">
                   <span>Your first service</span>
                 </div>
-
                 <div class="form-grid">
                   <div class="field">
                     <label for="onboardCategory">Category</label>
-                    <select id="onboardCategory" name="categoryId"
-                            [(ngModel)]="profileForm.categoryId">
+                    <select id="onboardCategory" name="categoryId" [(ngModel)]="profileForm.categoryId">
                       <option [ngValue]="null">Choose a category</option>
-                      <option *ngFor="let cat of categories" [ngValue]="cat.id">
-                        {{ cat.icon }} {{ cat.name }}
-                      </option>
+                      <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.icon }} {{ cat.name }}</option>
                     </select>
                   </div>
 
@@ -850,6 +978,33 @@
                            [(ngModel)]="profileForm.basePrice" placeholder="499">
                   </div>
 
+                  <!-- First service photo -->
+                  <div class="field full service-photo-field">
+                    <label>First service photo</label>
+                    <div class="service-photo-layout">
+                      <div class="service-photo-preview">
+                        <img [src]="onboardingServiceImage" [alt]="profileForm.serviceName || 'First service photo'">
+                        <span class="spinner overlay-spinner" *ngIf="uploadingServicePhoto"></span>
+                      </div>
+                      <div class="service-photo-copy">
+                        <p>Add a photo now — customers book with more confidence when they can see the work.</p>
+                        <div class="photo-action-row">
+                          <label class="btn btn-secondary btn-sm upload-btn">
+                            <span class="spinner" *ngIf="uploadingServicePhoto"></span>
+                            {{ uploadingServicePhoto ? 'Uploading…' : (onboardingServiceHasCustomImage ? 'Replace photo' : 'Upload photo') }}
+                            <input type="file" accept=".jpg,.jpeg,.png,.webp"
+                                   (change)="onOnboardingServicePhotoSelected($event)"
+                                   [disabled]="uploadingServicePhoto">
+                          </label>
+                          <button type="button" class="btn btn-ghost btn-sm"
+                                  *ngIf="onboardingServiceHasCustomImage"
+                                  (click)="removeOnboardingServicePhoto()">Remove photo</button>
+                        </div>
+                        <span class="field-hint">JPG, PNG or WEBP · max 5 MB · Optional during onboarding</span>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="field full">
                     <label for="onboardServiceDescription">Service description</label>
                     <textarea id="onboardServiceDescription" name="serviceDescription"
@@ -859,10 +1014,8 @@
                 </div>
               </ng-container>
 
-              <div class="form-actions">
-                <button type="button" class="btn btn-ghost" (click)="setTab('overview')">
-                  Cancel
-                </button>
+              <div class="form-footer">
+                <button type="button" class="btn btn-ghost" (click)="setTab('overview')">Cancel</button>
                 <button type="submit" class="btn btn-primary" [disabled]="savingProfile">
                   <span class="spinner" *ngIf="savingProfile"></span>
                   {{ savingProfile ? 'Saving…' : (isOnboarding ? 'Publish storefront' : 'Save changes') }}
@@ -871,7 +1024,44 @@
             </form>
           </div>
         </section>
+
       </ng-container>
+    </main>
+  </div>
+
+  <div class="crop-overlay" *ngIf="cropState" (click)="cancelImageCrop()">
+    <div class="crop-modal" (click)="$event.stopPropagation()">
+      <div class="crop-modal-head">
+        <h3>{{ isRoundCrop ? 'Crop your profile photo' : 'Crop your photo' }}</h3>
+        <p *ngIf="!isRoundCrop">Drag the crop box to move it, or drag any side/corner to select exactly what you want.</p>
+        <p *ngIf="isRoundCrop">Move or resize the round crop area to choose the part of your profile photo to keep.</p>
+      </div>
+
+      <div class="crop-viewport"
+           (mousemove)="onCropDrag($event)"
+           (mouseup)="endCropDrag()"
+           (mouseleave)="endCropDrag()"
+           (touchmove)="onCropDrag($event)"
+           (touchend)="endCropDrag()">
+        <img [src]="cropState.imageSrc" alt="Selected photo to crop" [ngStyle]="cropImageStyle">
+        <div class="crop-selection" [class.round]="isRoundCrop" [ngStyle]="cropSelectionStyle"
+             (mousedown)="startCropDrag($event, 'move')" (touchstart)="startCropDrag($event, 'move')">
+          <span class="crop-handle n" (mousedown)="startCropDrag($event, 'n')" (touchstart)="startCropDrag($event, 'n')"></span>
+          <span class="crop-handle s" (mousedown)="startCropDrag($event, 's')" (touchstart)="startCropDrag($event, 's')"></span>
+          <span class="crop-handle e" (mousedown)="startCropDrag($event, 'e')" (touchstart)="startCropDrag($event, 'e')"></span>
+          <span class="crop-handle w" (mousedown)="startCropDrag($event, 'w')" (touchstart)="startCropDrag($event, 'w')"></span>
+          <span class="crop-handle ne" (mousedown)="startCropDrag($event, 'ne')" (touchstart)="startCropDrag($event, 'ne')"></span>
+          <span class="crop-handle nw" (mousedown)="startCropDrag($event, 'nw')" (touchstart)="startCropDrag($event, 'nw')"></span>
+          <span class="crop-handle se" (mousedown)="startCropDrag($event, 'se')" (touchstart)="startCropDrag($event, 'se')"></span>
+          <span class="crop-handle sw" (mousedown)="startCropDrag($event, 'sw')" (touchstart)="startCropDrag($event, 'sw')"></span>
+        </div>
+      </div>
+
+      <div class="crop-actions">
+        <button type="button" class="btn btn-ghost" (click)="cancelImageCrop()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="confirmImageCrop()">Use this photo</button>
+      </div>
     </div>
   </div>
+
 </section>

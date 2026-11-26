@@ -1,4 +1,6 @@
-﻿.details-page {
+﻿:host { display: block; background: linear-gradient(180deg, #f3f8f4 0%, #fbfaf6 100%); }
+
+.details-page {
   position: relative;
   width: min(1280px, calc(100% - 12%));
   margin: auto;
@@ -85,7 +87,9 @@
 }
 
 .availability.off {
-  color: var(--danger);
+  color: #9a3412;
+  background: rgba(255, 247, 237, 0.98);
+  border: 1px solid rgba(234, 88, 12, 0.2);
 }
 
 /* ── Profile card ─────────────────────────────────────────── */
@@ -752,6 +756,22 @@
   text-transform: uppercase;
 }
 
+.google-map-preview {
+  margin-top: 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-alt);
+}
+
+.google-map-preview iframe,
+.google-map-canvas {
+  display: block;
+  width: 100%;
+  height: 220px;
+  border: 0;
+}
+
 .field-meta .field-error {
   margin-top: 0;
 }
@@ -985,4 +1005,135 @@
     flex-shrink: 0;
     padding: 12px 26px;
   }
+}
+
+/* Extra visual polish */
+.profile-image, .booking-card, .profile-card, .services-card, .trust-card {
+  box-shadow: 0 16px 36px -24px rgba(19,38,28,0.35);
+}
+.booking-card::before {
+  height: 5px;
+  background: linear-gradient(90deg, #1f4d3a, #2f7d53 35%, #e8792b 75%, #f59e0b);
+}
+.price-box {
+  background: linear-gradient(120deg, #f2fbf5, #fff7ed);
+}
+.service-preview {
+  background: linear-gradient(135deg, #f0fdf4, #fffaf0);
+  border-color: rgba(232,121,43,0.18);
+}
+
+/* More UI polish */
+.profile-card, .services-card, .trust-card, .review-card { border: 1px solid rgba(31,77,58,.1); }
+.services-list li, .meta-item { background: linear-gradient(180deg,#fffdf8,#f7fbf6); }
+.booking-card { backdrop-filter: blur(4px); }
+
+/* UI polish: readability & clarity */
+.page, .providers-page, .details-page, .bookings-page { color: #33463d; }
+.page h1, .page h2, .providers-page h1, .providers-page h2 { color: #0f241a; }
+.card, .provider-card, .filter-panel, .details-card, .review-card, .booking-card, .empty-state, .info-card {
+  background: rgba(255,255,255,0.94);
+  border: 1px solid rgba(31,77,58,0.1);
+  box-shadow: 0 10px 26px rgba(15,36,26,0.06);
+}
+.provider-card p, .details-card p, .booking-card p, .meta, .subtitle, .description { color: #43574c; }
+input, select, textarea { background: #fff; color: #10261c; border-color: rgba(31,77,58,0.18); }
+label { color: #294137; font-weight: 600; }
+.status-badge, .chip, .tag { font-weight: 700; }
+/* Customer pages promax */
+.hero { padding-top: 36px; }
+.hero-content h1 { font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1.05; color: #10231a; }
+.hero-text { font-size: 1.05rem; color: #3f5648; max-width: 58ch; }
+.hero-points span { font-weight: 600; color: #294137; }
+.hero-search-wrap { background: rgba(255,255,255,.92); border: 1px solid rgba(31,90,67,.10); border-radius: 24px; box-shadow: 0 18px 40px rgba(16,35,26,.10); padding: 18px; }
+.stats-bar .stat { background: rgba(255,255,255,.85); border: 1px solid rgba(31,90,67,.08); border-radius: 20px; box-shadow: 0 10px 24px rgba(16,35,26,.06); }
+.section-heading h2 { color: #10231a; }
+.section-sub { color: #5f746a; font-size: 1rem; }
+.category-card { border-radius: 20px; border: 1px solid rgba(31,90,67,.10); box-shadow: 0 10px 24px rgba(16,35,26,.06); background: rgba(255,255,255,.9); }
+.category-card h3 { color: #10231a; }
+.provider-card { border-radius: 22px !important; overflow: hidden; }
+.provider-card .card-body h3 { color: #10231a; font-size: 1.15rem; }
+.provider-card .card-desc, .provider-card .card-details, .provider-card .card-location { color: #43574c; }
+.provider-card .price strong { color: #1f5a43; font-size: 1.2rem; }
+.page-hero { border-radius: 28px; padding: 28px; background: linear-gradient(135deg, rgba(255,255,255,.8), rgba(244,249,245,.9)); border: 1px solid rgba(31,90,67,.08); box-shadow: 0 14px 34px rgba(16,35,26,.06); }
+.filters { padding: 14px; border-radius: 20px; }
+.provider-grid { gap: 20px; }
+.details-page .details-layout { gap: 24px; }
+.booking-card, .profile-card, .details-card, .review-card { border-radius: 22px !important; }
+.booking-card h3, .profile-card h1, .details-card h3 { color: #10231a; }
+.booking-meta, .card-meta, .details-meta { color: #4a6358; }
+.page-header h1 { color: #10231a; }
+.booking-list { gap: 16px; }
+.booking-card .booking-meta span, .booking-card .booking-location { color: #43574c; }
+.pay-amount { color: #1f5a43; font-size: 1rem; }
+.btn-sm { border-radius: 12px; padding: 9px 14px; font-weight: 700; }
+.empty-state { border-radius: 22px; }
+.testimonial-card, .faq-item, .step, .gallery-card { border-radius: 20px; }
+.cta { border-radius: 28px; overflow: hidden; }
+/* ===== ProMax Provider Details Enhancements ===== */
+.details-page { width: min(1200px, calc(100% - 40px)); margin: 0 auto; padding: 28px 0 72px; }
+.details-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(360px, 420px); gap: 24px; align-items: start; }
+.profile-card, .services-card, .trust-card, .booking-card { border-radius: 22px; border: 1px solid rgba(16,35,26,0.08); box-shadow: 0 10px 28px rgba(16,35,26,0.06); background: #fff; }
+.profile-image { border-radius: 22px; overflow: hidden; box-shadow: 0 12px 30px rgba(16,35,26,0.08); }
+.profile-image img { width: 100%; height: 100%; object-fit: cover; }
+.booking-col { position: sticky; top: 90px; }
+.price-box { border-radius: 16px; background: #f4f8f5; border: 1px solid #e3ebe6; }
+.services-list li { padding: 14px 0; }
+@media (max-width: 1000px) { .details-layout { grid-template-columns: 1fr; } .booking-col { position: static; } }
+@media (max-width: 700px) { .details-page { width: calc(100% - 20px); } }
+
+
+/* Bold & interactive boost */
+:host, .page, section, .container { color: #122e23; }
+h1,h2,h3,h4 { color: #04110b !important; font-weight: 900 !important; letter-spacing: -0.02em; }
+h2 { font-weight: 850 !important; }
+h3 { font-weight: 800 !important; }
+p, li, span, label, small { color: #173528; }
+a, button, .btn, .card, .provider-card, .booking-card, .dash-card, .q-stat, .service-card, .category-card, .nav-item, .status-tab, .filter-pill, input, select, textarea {
+  transition: all .18s ease !important;
+}
+button:hover, .btn:hover, a.btn:hover, .card:hover, .provider-card:hover, .booking-card:hover, .dash-card:hover, .q-stat:hover, .service-card:hover, .category-card:hover {
+  transform: translateY(-2px);
+}
+input, select, textarea { border-width: 2px !important; font-weight: 600 !important; }
+label { font-weight: 700 !important; color: #0b2418 !important; }
+strong, b { font-weight: 900 !important; color: #04110b; }
+
+/* Enhanced page background */
+.details-page {
+  background:
+    radial-gradient(900px 420px at 100% 0%, rgba(34,197,94,0.14), transparent 60%),
+    radial-gradient(760px 380px at 0% 30%, rgba(249,115,22,0.12), transparent 62%),
+    radial-gradient(620px 320px at 50% 100%, rgba(21,150,94,0.10), transparent 65%),
+    linear-gradient(180deg, rgba(255,250,242,0.55) 0%, rgba(239,248,242,0.45) 45%, rgba(255,244,232,0.5) 100%);
+  border-radius: 28px;
+}
+.details-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(19,38,28,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(19,38,28,0.02) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 20%, black, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 20%, black, transparent 85%);
+  pointer-events: none;
+  z-index: 0;
+}
+/* UI polish */
+.profile-card, .booking-card, .services-card, .trust-card, .review-card { border: 1px solid rgba(20,84,60,0.12) !important; background: rgba(255,255,255,0.95) !important; box-shadow: 0 14px 32px -20px rgba(16,35,26,0.22) !important; }
+.profile-card h1, .booking-card h2, .services-card h3, .trust-card h3 { font-weight: 900 !important; color: #081b13 !important; }
+.profile-desc, .service-desc, .booking-sub { color: #2f4f43 !important; line-height: 1.65; }
+.price-value { color: #14543c !important; font-weight: 900 !important; }
+.service-preview { border: 1px solid rgba(20,84,60,0.12); border-radius: 16px; }
+
+/* ===== Per-page bold colorful background ===== */
+:host { display:block; }
+:host, .page, .dashboard-page, .provider-page, .admin-page, .hero, .page-hero, .auth-split, .not-found-page {
+  background:
+    radial-gradient(1100px 460px at 8% -5%, rgba(31,138,87,.32), transparent 55%),
+    radial-gradient(900px 420px at 95% 5%, rgba(255,122,26,.26), transparent 55%),
+    radial-gradient(800px 360px at 50% 100%, rgba(20,184,166,.16), transparent 60%),
+    linear-gradient(180deg, #dcefe4 0%, #d2e6da 42%, #ffe3c6 100%) !important;
 }

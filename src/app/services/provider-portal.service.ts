@@ -110,4 +110,16 @@ export class ProviderPortalService {
   requestCategory(request: CreateCategoryRequest): Observable<CategoryRequest> {
     return this.http.post<CategoryRequest>(`${this.apiUrl}/category-requests`, request);
   }
+
+  getSubscriptionStatus(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/provider/subscriptions`).pipe(catchError(() => of(null)));
+  }
+
+  createSubscriptionOrder(planId: string): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/provider/subscriptions/razorpay/order`, { planId });
+  }
+
+  verifySubscriptionPayment(payload: { subscriptionId: number; razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string; }): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/provider/subscriptions/razorpay/verify`, payload);
+  }
 }

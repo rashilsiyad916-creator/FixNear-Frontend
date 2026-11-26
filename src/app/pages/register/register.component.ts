@@ -27,8 +27,8 @@ export class RegisterComponent {
 
   get roleOptions(): FancyOption[] {
     return [
-      { value: 'Customer', label: 'Customer — I need services', icon: '🙋' },
-      { value: 'Provider', label: 'Service Provider — I offer services', icon: '🛠️' }
+      { value: 'Customer', label: 'Customer - I need services', icon: '🙋' },
+      { value: 'Provider', label: 'Service Provider - I offer services', icon: '🛠️' }
     ];
   }
 
@@ -82,7 +82,7 @@ export class RegisterComponent {
       next: (res) => {
         this.toast.success(
           res.role === 'Provider'
-            ? 'Your provider account is ready — welcome to FixNear!'
+            ? 'Your provider account is ready - welcome to FixNear!'
             : 'Welcome to FixNear! Your account is ready.'
         );
         this.router.navigate([res.role === 'Provider' ? '/provider' : '/']);

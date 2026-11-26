@@ -16,6 +16,7 @@ import { MyBookingsComponent } from './pages/my-bookings/my-bookings.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { ProviderPortalComponent } from './pages/provider-portal/provider-portal.component';
 import { AdminApprovalsComponent } from './pages/admin-approvals/admin-approvals.component';
+import { AdminLoginComponent } from './pages/admin-login/admin-login.component';
 import { NavbarComponent } from './shared/navbar/navbar.component';
 import { FooterComponent } from './shared/footer/footer.component';
 import { ToastComponent } from './shared/toast/toast.component';
@@ -40,6 +41,7 @@ import { UnwrapInterceptor } from './services/unwrap.interceptor';
     DashboardComponent,
     ProviderPortalComponent,
     AdminApprovalsComponent,
+    AdminLoginComponent,
     NavbarComponent,
     FooterComponent,
     ToastComponent,

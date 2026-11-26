@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import {
   Booking,
   Provider,
@@ -38,7 +38,11 @@ const CATEGORY_ICONS: Record<string, string> = {
   'Salon at Home': '💇‍♀️',
   'Inverter Service': '🔋',
   'Photography': '📷',
-  'Home Nursing': '🩺'
+  'Home Nursing': '🩺',
+  'Pet Doctor': '🩺🐾',
+  'Pet Boarding': '🏠🐾',
+  'Medicine Delivery': '💊',
+  'Pet Medicine Delivery': '🐾💊'
 };
 
 interface ProviderDto {
@@ -78,12 +82,33 @@ interface BookingDto {
   providerId: number;
   providerName: string;
   service: string;
+  category?: string | null;
+  serviceImageUrl?: string | null;
   date: string;
   address: string;
   latitude?: number | null;
   longitude?: number | null;
   status: string;
   hasReview?: boolean;
+  amount?: number;
+  paymentStatus?: string;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  paidAt?: string | null;
+}
+
+interface RazorpayOrderDto {
+  bookingId: number;
+  orderId: string;
+  amount: number;
+  amountPaise: number;
+  currency: string;
+  keyId: string;
+  companyName: string;
+  description: string;
+  prefillName: string;
+  prefillEmail: string;
+  prefillContact: string;
 }
 
 @Injectable({
@@ -92,12 +117,21 @@ interface BookingDto {
 export class FixnearService {
   categories: ServiceCategory[] = [];
   private categoriesLoaded = false;
+  private categoriesRequest$?: Observable<ServiceCategory[]>;
+  private categoriesLoadingSubject = new BehaviorSubject<boolean>(false);
+  categoriesLoading$ = this.categoriesLoadingSubject.asObservable();
 
   providers: Provider[] = [];
   private providersLoaded = false;
+  private providersRequest$?: Observable<Provider[]>;
+  private providersLoadingSubject = new BehaviorSubject<boolean>(false);
+  providersLoading$ = this.providersLoadingSubject.asObservable();
 
   private bookingsSubject = new BehaviorSubject<Booking[]>([]);
   bookings$ = this.bookingsSubject.asObservable();
+  private bookingsLoadingSubject = new BehaviorSubject<boolean>(false);
+  bookingsLoading$ = this.bookingsLoadingSubject.asObservable();
+  private bookingsLoaded = false;
 
   private favoritesSubject = new BehaviorSubject<number[]>(readFavorites());
   favorites$ = this.favoritesSubject.asObservable();
@@ -112,15 +146,19 @@ export class FixnearService {
     if (this.categoriesLoaded && !force) {
       return of(this.categories);
     }
+    if (this.categoriesRequest$ && !force) {
+      return this.categoriesRequest$;
+    }
 
-    return this.http
+    this.categoriesLoadingSubject.next(true);
+    this.categoriesRequest$ = this.http
       .get<any[]>(`${environment.apiUrl}/Categories`)
       .pipe(
         map(items =>
           items.map(c => ({
             id: c.categoryId,
             name: c.name,
-            icon: CATEGORY_ICONS[c.name] || '🔧',
+            icon: CATEGORY_ICONS[c.name] || 'dY"',
             description: c.description || ''
           }))
         ),
@@ -128,16 +166,26 @@ export class FixnearService {
           this.categories = cats;
           this.categoriesLoaded = true;
         }),
-        catchError(() => of([]))
+        catchError(() => of(this.categories || [])),
+        finalize(() => {
+          this.categoriesLoadingSubject.next(false);
+          this.categoriesRequest$ = undefined;
+        }),
+        shareReplay(1)
       );
+    return this.categoriesRequest$;
   }
 
   loadProviders(force = false): Observable<Provider[]> {
     if (this.providersLoaded && !force) {
       return of(this.providers);
     }
+    if (this.providersRequest$ && !force) {
+      return this.providersRequest$;
+    }
 
-    return this.http
+    this.providersLoadingSubject.next(true);
+    this.providersRequest$ = this.http
       .get<ProviderDto[]>(`${environment.apiUrl}/Providers`)
       .pipe(
         map(items => items.map(mapProvider)),
@@ -145,8 +193,14 @@ export class FixnearService {
           this.providers = list;
           this.providersLoaded = true;
         }),
-        catchError(() => of(this.providers))
+        catchError(() => of(this.providers || [])),
+        finalize(() => {
+          this.providersLoadingSubject.next(false);
+          this.providersRequest$ = undefined;
+        }),
+        shareReplay(1)
       );
+    return this.providersRequest$;
   }
 
   getProviders(): Provider[] {
@@ -180,42 +234,131 @@ export class FixnearService {
       );
   }
 
-  searchProviders(category: string, area: string): Provider[] {
+  searchProviders(
+    category: string,
+    area: string,
+    lat?: number | null,
+    lng?: number | null
+  ): Provider[] {
     const target = category.trim().toLowerCase();
+    const areaTerm = (area || '').trim().toLowerCase();
 
-    return this.providers.filter(provider => {
-      const categoryMatches =
-        !target ||
-        providerCategories(provider).some(
-          c => c.toLowerCase() === target
-        );
+    const matchesCategory = (provider: Provider) =>
+      !target ||
+      providerCategories(provider).some(c => c.toLowerCase() === target);
 
-      const areaMatches =
-        !area ||
-        provider.area.toLowerCase().includes(area.toLowerCase());
+    const base = this.providers.filter(matchesCategory);
+    if (!areaTerm && lat == null && lng == null) {
+      return base;
+    }
 
-      return categoryMatches && areaMatches;
+    const ranked = base.map(provider => {
+      const providerArea = (provider.area || '').toLowerCase();
+      const exact = areaTerm ? providerArea.includes(areaTerm) || areaTerm.includes(providerArea) : false;
+      const partial = areaTerm
+        ? areaTerm.split(/[\s,]+/).filter(Boolean).some(part => providerArea.includes(part))
+        : false;
+      const coords = this.getAreaCoordinates(provider.area);
+      const distance = lat != null && lng != null && coords
+        ? this.distanceKm(lat, lng, coords.lat, coords.lng)
+        : Number.POSITIVE_INFINITY;
+
+      let score = 3; // other/nearby
+      if (exact) score = 0;
+      else if (partial) score = 1;
+      else if (isFinite(distance) && distance <= 25) score = 1;
+      else if (isFinite(distance)) score = 2;
+
+      return { provider, score, distance, exact, partial };
     });
+
+    // When searching by location, show current-location matches and also nearest/other services.
+    ranked.sort((a, b) => {
+      if (a.score !== b.score) return a.score - b.score;
+      if (a.distance !== b.distance) return a.distance - b.distance;
+      return b.provider.rating - a.provider.rating;
+    });
+
+    return ranked.map(r => r.provider);
   }
 
-  loadBookings(): void {
-    this.http
+  getLocationMatchType(
+    provider: Provider,
+    area: string,
+    lat?: number | null,
+    lng?: number | null
+  ): 'current' | 'nearby' | 'other' {
+    const areaTerm = (area || '').trim().toLowerCase();
+    if (!areaTerm && lat == null && lng == null) return 'other';
+    const providerArea = (provider.area || '').toLowerCase();
+    const exact = areaTerm ? providerArea.includes(areaTerm) || areaTerm.includes(providerArea) : false;
+    const partial = areaTerm
+      ? areaTerm.split(/[\s,]+/).filter(Boolean).some(part => part.length > 2 && providerArea.includes(part))
+      : false;
+    if (exact || partial) return 'current';
+    const coords = this.getAreaCoordinates(provider.area);
+    const distance = lat != null && lng != null && coords
+      ? this.distanceKm(lat, lng, coords.lat, coords.lng)
+      : Number.POSITIVE_INFINITY;
+    if (isFinite(distance) && distance <= 50) return 'nearby';
+    return 'other';
+  }
+
+  private getAreaCoordinates(area: string): { lat: number; lng: number } | null {
+    const key = (area || '').toLowerCase();
+    const map: Array<{ keys: string[]; lat: number; lng: number }> = [
+      { keys: ['tirur'], lat: 10.9167, lng: 75.9247 },
+      { keys: ['kottakkal'], lat: 11.0012, lng: 76.0015 },
+      { keys: ['malappuram'], lat: 11.0510, lng: 76.0711 },
+      { keys: ['tirurangadi', 'tirurangady'], lat: 11.0420, lng: 75.9298 },
+      { keys: ['puthanathaani', 'puthanathani'], lat: 10.9850, lng: 75.9810 },
+      { keys: ['kondotty'], lat: 11.1456, lng: 75.9630 },
+      { keys: ['kozhikode', 'calicut'], lat: 11.2588, lng: 75.7804 },
+      { keys: ['manjeri'], lat: 11.1203, lng: 76.1199 },
+      { keys: ['perinthalmanna'], lat: 10.9770, lng: 76.2254 }
+    ];
+    for (const entry of map) {
+      if (entry.keys.some(k => key.includes(k))) return { lat: entry.lat, lng: entry.lng };
+    }
+    return null;
+  }
+
+  private distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const toRad = (v: number) => (v * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  loadBookings(force = false): Observable<Booking[]> {
+    if (this.bookingsLoaded && !force) {
+      return of(this.bookingsSubject.value);
+    }
+    this.bookingsLoadingSubject.next(true);
+    const request$ = this.http
       .get<BookingDto[]>(`${environment.apiUrl}/Bookings`)
       .pipe(
         map(items => items.map(mapBooking)),
-        catchError(() => of(null))
-      )
-      .subscribe(list => {
-        if (list) {
+        tap(list => {
           this.bookingsSubject.next(list);
-        }
-      });
+          this.bookingsLoaded = true;
+        }),
+        catchError(() => of(this.bookingsSubject.value)),
+        finalize(() => this.bookingsLoadingSubject.next(false)),
+        shareReplay(1)
+      );
+    request$.subscribe();
+    return request$;
   }
 
   addBooking(data: {
     providerId: number;
     providerServiceId?: number;
     date: string;
+    customerPhone: string;
     address: string;
     latitude?: number | null;
     longitude?: number | null;
@@ -225,7 +368,7 @@ export class FixnearService {
       .post<BookingDto>(`${environment.apiUrl}/Bookings`, data)
       .pipe(
         map(mapBooking),
-        tap(() => this.loadBookings())
+        tap(() => this.loadBookings(true))
       );
   }
 
@@ -234,7 +377,7 @@ export class FixnearService {
       .put<BookingDto>(`${environment.apiUrl}/Bookings/${id}/cancel`, {})
       .pipe(
         map(mapBooking),
-        tap(() => this.loadBookings())
+        tap(() => this.loadBookings(true))
       );
   }
 
@@ -254,11 +397,45 @@ export class FixnearService {
           date: r.date
         })),
         tap(() => {
-          this.loadBookings();
+          this.loadBookings(true);
           // Ratings are derived from reviews, so refresh the public cards too.
           this.loadProviders(true).subscribe();
         })
       );
+  }
+
+  createRazorpayOrder(bookingId: number): Observable<RazorpayOrderDto> {
+    return this.http.post<RazorpayOrderDto>(`${environment.apiUrl}/Payments/razorpay/order`, { bookingId });
+  }
+
+  verifyRazorpayPayment(payload: { bookingId: number; razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string; }): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/Payments/razorpay/verify`, payload).pipe(
+      tap(() => this.loadBookings(true))
+    );
+  }
+
+  isPlaceholderRazorpayKey(key: string | null | undefined): boolean {
+    const v = (key || '').trim().toLowerCase();
+    return !v || v.includes('replace_me');
+  }
+
+  loadRazorpayScript(): Promise<boolean> {
+    return new Promise(resolve => {
+      if ((window as any).Razorpay) { resolve(true); return; }
+      const existing = document.querySelector('script[data-razorpay-checkout="true"]') as HTMLScriptElement | null;
+      if (existing) {
+        existing.addEventListener('load', () => resolve(!!(window as any).Razorpay), { once: true });
+        existing.addEventListener('error', () => resolve(false), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.dataset['razorpayCheckout'] = 'true';
+      script.onload = () => resolve(!!(window as any).Razorpay);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
   }
 
   isFavorite(id: number): boolean {
@@ -391,12 +568,19 @@ function mapBooking(b: BookingDto): Booking {
     providerId: b.providerId,
     providerName: b.providerName,
     service: b.service,
+    category: b.category ?? null,
+    serviceImageUrl: b.serviceImageUrl ?? null,
     date: b.date,
     address: b.address,
     latitude: b.latitude ?? null,
     longitude: b.longitude ?? null,
     status,
-    hasReview: !!b.hasReview
+    hasReview: !!b.hasReview,
+    amount: b.amount,
+    paymentStatus: (b.paymentStatus as any) || 'Pending',
+    razorpayOrderId: b.razorpayOrderId ?? null,
+    razorpayPaymentId: b.razorpayPaymentId ?? null,
+    paidAt: b.paidAt ?? null
   };
 }
 

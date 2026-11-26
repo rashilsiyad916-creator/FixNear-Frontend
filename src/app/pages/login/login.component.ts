@@ -20,7 +20,7 @@ export class LoginComponent {
   role: LoginRole = 'Customer';
 
   readonly roles: { value: LoginRole; label: string; hint: string; icon: string }[] = [
-    { value: 'Customer', label: 'I need a pro', hint: 'Book & track services', icon: '🙋' },
+    { value: 'Customer', label: 'I need a pro', hint: 'Book & track services', icon: '🏠' },
     { value: 'Provider', label: 'I am a pro', hint: 'Manage my business', icon: '🛠️' }
   ];
 
@@ -53,7 +53,7 @@ export class LoginComponent {
   }
 
   get submitLabel(): string {
-    if (this.loading) return 'Signing you in…';
+    if (this.loading) return 'Signing you in...';
     return this.isProvider ? 'Open Provider Studio' : 'Sign in to FixNear';
   }
 
@@ -80,8 +80,8 @@ export class LoginComponent {
           const firstName = res.fullName.split(' ')[0];
           const isProviderAccount = res.role === 'Provider';
 
-          if (res.role === 'Admin') {
-            this.toast.success(`Welcome back, ${firstName}! Opening the approval queue.`);
+          if (res.role === 'Admin' || res.role === 'SuperAdmin') {
+            this.toast.success(`Welcome back, ${firstName}! Opening the admin dashboard.`);
             this.router.navigate(['/admin']);
           } else if (isProviderAccount) {
             this.toast.success(`Welcome back, ${firstName}! Opening your Provider Studio.`);
@@ -93,9 +93,7 @@ export class LoginComponent {
         },
         error: (err) => {
           this.loading = false;
-          this.message =
-            err?.error?.message ||
-            'That email and password did not match. Please check and try again.';
+          this.message = err?.error?.message || 'That email and password did not match. Please check and try again.';
         }
       });
   }

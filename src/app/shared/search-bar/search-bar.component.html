@@ -1,60 +1,138 @@
-<div class="search-bar" [class.compact]="compact" [class.focused]="focused">
-
-  <!-- Service selector -->
-  <div class="sb-field sb-service">
-    <div class="sb-label">
-      <svg class="sb-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
-      </svg>
-      <span>Service</span>
+<div class="search-bar-wrap">
+  <div class="search-bar" [class.compact]="compact" [class.focused]="focused">
+    <div class="sb-header" *ngIf="!compact">
+      <div class="sb-header-copy">
+        <span class="sb-group-title">Find trusted services anywhere in Kerala</span>
+        <span class="sb-group-sub">Choose a service, pick a location, and discover verified pros near you.</span>
+      </div>
+      <span class="sb-header-chip" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+        Verified pros
+      </span>
     </div>
-    <app-fancy-select
-      [options]="serviceOptions"
-      [model]="service"
-      (modelChange)="service = $event"
-      placeholder="All services"
-      accent="violet"
-      [bare]="true">
-    </app-fancy-select>
+
+    <div class="sb-body">
+      <!-- Service selector -->
+      <div class="sb-field sb-service">
+        <div class="sb-label">
+          <span class="sb-label-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+            </svg>
+          </span>
+          <span class="sb-label-text">
+            <span class="sb-label-title">Service / Category</span>
+            <span class="sb-label-hint" *ngIf="!compact">What do you need help with?</span>
+          </span>
+        </div>
+        <div class="sb-control">
+          <app-fancy-select
+            [options]="serviceOptions"
+            [model]="service"
+            (modelChange)="service = $event"
+            placeholder="All services"
+            accent="violet"
+            [bare]="true">
+          </app-fancy-select>
+        </div>
+      </div>
+
+      <span class="sb-divider" aria-hidden="true"></span>
+
+      <!-- Location input -->
+      <div class="sb-field sb-location" [class.has-suggestions]="showSuggestions">
+        <div class="sb-label">
+          <span class="sb-label-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </span>
+          <span class="sb-label-text">
+            <span class="sb-label-title">Location in Kerala <span class="sb-current-tag" *ngIf="usingCurrentLocation">Current</span></span>
+            <span class="sb-label-hint" *ngIf="!compact">Area, town, city, or use your current location</span>
+          </span>
+        </div>
+
+        <div class="sb-control">
+          <div class="sb-input-wrap">
+            <input #locationInput
+                   type="text"
+                   [(ngModel)]="location"
+                   [placeholder]="usingCurrentLocation ? 'Using your current location' : placeholder"
+                   (focus)="onLocationFocus()"
+                   (blur)="onLocationBlur()"
+                   (input)="onLocationInput()"
+                   (keydown)="onLocationKeydown($event)"
+                   autocomplete="off"
+                   aria-label="Search by location in Kerala">
+            <div class="sb-input-actions">
+              <button class="sb-action-btn sb-map-toggle" type="button"
+                      (click)="toggleMap()"
+                      [class.active]="showMap"
+                      [attr.aria-expanded]="showMap"
+                      aria-label="Select location on map">
+                <span aria-hidden="true">🗺</span>
+                <span class="sb-action-text">Map</span>
+              </button>
+              <button class="sb-action-btn sb-locate" type="button"
+                      (click)="useMyLocation()"
+                      [disabled]="locating"
+                      [class.active]="usingCurrentLocation"
+                      [attr.aria-label]="usingCurrentLocation ? 'Using current location' : 'Use current location'">
+                <span *ngIf="!locating" aria-hidden="true">◎</span>
+                <span *ngIf="locating" class="sb-spinner sb-spinner-sm" aria-hidden="true"></span>
+                <span class="sb-action-text">{{ usingCurrentLocation ? 'Current' : 'Near me' }}</span>
+              </button>
+              <button class="sb-clear" *ngIf="location || usingCurrentLocation"
+                      (click)="onClear()" type="button" aria-label="Clear location">✕</button>
+            </div>
+          </div>
+          <div class="sb-helper" *ngIf="!compact">Type 2+ letters for Kerala places, or use map/current location.</div>
+
+          <div class="sb-suggestions" *ngIf="showSuggestions && locationSuggestions.length" role="listbox" aria-label="Kerala location suggestions">
+            <div class="sb-suggestions-head">Kerala locations</div>
+            <button type="button"
+                    class="sb-suggestion-item"
+                    *ngFor="let suggestion of locationSuggestions; let i = index"
+                    [class.active]="i === highlightIndex"
+                    (mousedown)="selectSuggestion(suggestion)"
+                    role="option"
+                    [attr.aria-selected]="i === highlightIndex">
+              <span class="sb-suggestion-name">{{ suggestion.name }}</span>
+              <span class="sb-suggestion-meta">{{ suggestion.district }}<ng-container *ngIf="suggestion.district">, Kerala</ng-container></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search button -->
+      <div class="sb-action">
+        <button class="sb-btn" (click)="onSearch()" [disabled]="loading || locating" type="button">
+          <span class="sb-spinner" *ngIf="loading || locating"></span>
+          <svg *ngIf="!(loading || locating)" width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <span class="sb-btn-text">{{ locating ? 'Locating…' : (loading ? 'Searching…' : 'Search services') }}</span>
+        </button>
+        <span class="sb-action-note" *ngIf="!compact">Free to browse · No hidden fees</span>
+      </div>
+    </div>
   </div>
 
-  <span class="sb-divider" aria-hidden="true"></span>
-
-  <!-- Location input -->
-  <div class="sb-field sb-location">
-    <div class="sb-label">
-      <svg class="sb-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
-        <circle cx="12" cy="10" r="3"/>
-      </svg>
-      <span>Location</span>
+  <div class="sb-map-panel" *ngIf="showMap">
+    <div class="sb-map-head">
+      <strong>Select a location on the map</strong>
+      <span *ngIf="mapStatus === 'ready'">Click the map or drag the marker to select an exact location.</span>
+      <span *ngIf="mapStatus === 'loading'">Loading map…</span>
+      <span *ngIf="mapStatus === 'unavailable'">Map is unavailable. Add a Google Maps API key in <code>src/index.html</code> to enable map selection.</span>
     </div>
-    <div class="sb-input-wrap">
-      <input type="text"
-             [(ngModel)]="location"
-             [placeholder]="placeholder"
-             (focus)="focused = true"
-             (blur)="focused = false"
-             (keyup.enter)="onSearch()"
-             autocomplete="off" />
-      <button type="button" class="sb-clear"
-              *ngIf="location"
-              (click)="onClear()"
-              aria-label="Clear location">
-        ✕
-      </button>
-    </div>
+    <div class="sb-map-msg" *ngIf="mapStatus === 'loading'">Loading map…</div>
+    <div class="sb-map-msg" *ngIf="mapStatus === 'unavailable'">Map is unavailable. You can still type your location or use current location.</div>
+    <div #mapContainer class="sb-map-canvas" [class.hidden]="mapStatus !== 'ready'"></div>
   </div>
-
-  <!-- Search button -->
-  <button class="sb-btn" (click)="onSearch()" [disabled]="loading">
-    <svg *ngIf="!loading" width="20" height="20" viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-    </svg>
-    <span class="sb-spinner" *ngIf="loading"></span>
-    <span class="sb-btn-text">Search</span>
-  </button>
 </div>

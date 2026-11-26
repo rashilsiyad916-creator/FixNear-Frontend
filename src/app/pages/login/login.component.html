@@ -17,28 +17,28 @@
       <h2>{{ isProvider ? 'Your next job is closer than you think.' : 'Your home, in good hands.' }}</h2>
       <p>
         {{ isProvider
-            ? 'One calm place to run your business — bookings, services, availability and the reviews that win your next customer.'
+            ? 'One calm place to run your business - bookings, services, availability and the reviews that win your next customer.'
             : 'Return to your bookings, saved pros and reviews. Everything you need to keep your home running smoothly.' }}
       </p>
 
       <div class="aside-features">
         <ng-container *ngIf="isProvider; else customerFeatures">
-          <div class="af"><span>✓</span> Win nearby jobs without the guesswork</div>
-          <div class="af"><span>✓</span> Set your services, prices and availability</div>
-          <div class="af"><span>✓</span> Build trust with real customer reviews</div>
+          <div class="af"><span class="af-icon">✓</span> Win nearby jobs without the guesswork</div>
+          <div class="af"><span class="af-icon">✓</span> Set your services, prices and availability</div>
+          <div class="af"><span class="af-icon">✓</span> Build trust with real customer reviews</div>
         </ng-container>
         <ng-template #customerFeatures>
-          <div class="af"><span>✓</span> Book background-checked local pros</div>
-          <div class="af"><span>✓</span> Track every appointment in one place</div>
-          <div class="af"><span>✓</span> Honest prices and real reviews</div>
+          <div class="af"><span class="af-icon">✓</span> Book background-checked local pros</div>
+          <div class="af"><span class="af-icon">✓</span> Track every appointment in one place</div>
+          <div class="af"><span class="af-icon">✓</span> Honest prices and real reviews</div>
         </ng-template>
       </div>
 
       <div class="aside-quote">
         <p>
           {{ isProvider
-              ? '“FixNear keeps my calendar full and my customers happy. I finally have time to focus on the work I love.”'
-              : '“Found a brilliant electrician in minutes. Clear price, turned up on time, job done beautifully.”' }}
+              ? '"FixNear keeps my calendar full and my customers happy. I finally have time to focus on the work I love."'
+              : '"Found a brilliant electrician in minutes. Clear price, turned up on time, job done beautifully."' }}
         </p>
         <div class="quote-author">
           <div class="quote-avatar">{{ isProvider ? 'R' : 'S' }}</div>
@@ -80,8 +80,8 @@
       </div>
 
       <div class="role-note" *ngIf="isProvider">
-        <span class="note-spark" aria-hidden="true">✦</span>
-        <span>Providers land in Provider Studio after sign-in — your bookings, services and storefront live there.</span>
+        <span class="note-spark" aria-hidden="true">✨</span>
+        <span>Providers land in Provider Studio after sign-in - your bookings, services and storefront live there.</span>
       </div>
 
       <div class="form-group">
@@ -115,7 +115,7 @@
       </div>
 
       <div class="form-error" *ngIf="message">
-        <span>⚠</span> {{ message }}
+        <span>⚠️</span> {{ message }}
       </div>
 
       <button type="submit" class="btn btn-primary btn-lg submit-btn"

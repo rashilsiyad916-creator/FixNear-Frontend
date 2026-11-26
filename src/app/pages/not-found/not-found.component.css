@@ -100,3 +100,52 @@
   color: var(--primary-dark);
   text-decoration: underline;
 }
+
+/* Visual polish */
+:host, .not-found, .nf-page { background: radial-gradient(700px 300px at 20% 10%, rgba(47,125,83,.12), transparent 60%), linear-gradient(180deg,#f7fbf8,#fffaf2); }
+
+
+/* Bold & interactive boost */
+:host, .page, section, .container { color: #122e23; }
+h1,h2,h3,h4 { color: #04110b !important; font-weight: 900 !important; letter-spacing: -0.02em; }
+h2 { font-weight: 850 !important; }
+h3 { font-weight: 800 !important; }
+p, li, span, label, small { color: #173528; }
+a, button, .btn, .card, .provider-card, .booking-card, .dash-card, .q-stat, .service-card, .category-card, .nav-item, .status-tab, .filter-pill, input, select, textarea {
+  transition: all .18s ease !important;
+}
+button:hover, .btn:hover, a.btn:hover, .card:hover, .provider-card:hover, .booking-card:hover, .dash-card:hover, .q-stat:hover, .service-card:hover, .category-card:hover {
+  transform: translateY(-2px);
+}
+input, select, textarea { border-width: 2px !important; font-weight: 600 !important; }
+label { font-weight: 700 !important; color: #0b2418 !important; }
+strong, b { font-weight: 900 !important; color: #04110b; }
+
+/* Enhanced 404 background */
+.nf-page {
+  background:
+    radial-gradient(800px 420px at 88% 10%, rgba(34,197,94,0.20), transparent 60%),
+    radial-gradient(700px 380px at 8% 90%, rgba(249,115,22,0.18), transparent 62%),
+    radial-gradient(520px 260px at 50% 40%, rgba(255,255,255,0.7), transparent 70%),
+    linear-gradient(160deg, #ecf8f0 0%, #fffaf2 45%, #fff1e3 100%) !important;
+}
+.nf-inner {
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(21,150,94,0.14);
+  border-radius: 28px;
+  padding: 34px 30px;
+  box-shadow: 0 28px 60px -30px rgba(11,90,59,0.35);
+}
+/* UI polish */
+.nf-inner h1 { font-weight: 900 !important; }
+.nf-inner p { color: #2f4f43 !important; font-weight: 600; }
+/* ===== Per-page bold colorful background ===== */
+:host { display:block; }
+:host, .page, .dashboard-page, .provider-page, .admin-page, .hero, .page-hero, .auth-split, .not-found-page {
+  background:
+    radial-gradient(1100px 460px at 8% -5%, rgba(31,138,87,.32), transparent 55%),
+    radial-gradient(900px 420px at 95% 5%, rgba(255,122,26,.26), transparent 55%),
+    radial-gradient(800px 360px at 50% 100%, rgba(20,184,166,.16), transparent 60%),
+    linear-gradient(180deg, #dcefe4 0%, #d2e6da 42%, #ffe3c6 100%) !important;
+}

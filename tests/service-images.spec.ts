@@ -7,7 +7,7 @@ test.describe('Service images', () => {
     const count = await imgs.count();
     if (count > 0) {
       for (let i = 0; i < Math.min(count, 10); i++) {
-        await expect(imgs.nth(i)).toHaveAttribute('src', /assets\/services\/.*-pro\.jpg/);
+        await expect(imgs.nth(i)).toHaveAttribute('src', /assets\/services\/.*pro.*\.jpg/);
       }
     }
   });

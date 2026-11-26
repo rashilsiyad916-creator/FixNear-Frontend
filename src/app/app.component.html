@@ -1,7 +1,10 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
+<div class="route-progress" [class.active]="routeLoading" aria-hidden="true">
+  <span class="route-progress-bar"></span>
+</div>
 <div class="app-shell">
   <app-navbar></app-navbar>
-  <main class="main-content" id="main-content">
+  <main class="main-content" id="main-content" [class.route-loading]="routeLoading">
     <router-outlet></router-outlet>
   </main>
   <app-newsletter></app-newsletter>

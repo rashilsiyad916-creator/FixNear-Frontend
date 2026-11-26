@@ -12,11 +12,17 @@
     </div>
   </div>
 
+  <div class="loading-state page-loading" *ngIf="bookingsLoading$ | async">
+    <span class="loading-spinner" aria-hidden="true"></span>
+    <span>Loading your bookings…</span>
+  </div>
+
+  <ng-container *ngIf="!(bookingsLoading$ | async)">
   <ng-container *ngIf="bookings$ | async as bookings">
     <div *ngIf="bookings.length; else empty">
       <div class="status-tabs" role="tablist" aria-label="Filter bookings by status">
         <button type="button" role="tab"
-                *ngFor="let tab of statusTabs"
+                *ngFor="let tab of statusTabs; trackBy: trackByStatus"
                 class="status-tab"
                 [class.active]="statusFilter === tab"
                 [attr.aria-selected]="statusFilter === tab"
@@ -27,8 +33,11 @@
       </div>
 
       <div *ngIf="filterBookings(bookings).length; else noMatch" class="booking-list">
-        <article class="booking-card" *ngFor="let booking of filterBookings(bookings)">
-          <div class="booking-icon">{{ getServiceIcon(booking.service) }}</div>
+        <article class="booking-card" *ngFor="let booking of filterBookings(bookings); trackBy: trackByBooking">
+          <div class="booking-media">
+            <img [src]="serviceImage(booking)" [alt]="formatService(booking.service)" class="booking-service-image" loading="lazy" decoding="async" (error)="onServiceImageError($event)">
+            <div class="booking-icon booking-icon-fallback">{{ getServiceIcon(booking.service) }}</div>
+          </div>
 
           <div class="booking-info">
             <div class="booking-top">
@@ -52,12 +61,30 @@
                 <span class="exact-pin-badge" *ngIf="hasExactPin(booking)">Exact pin</span>
               </span>
             </div>
+            <div class="booking-payment">
+              <span class="pay-amount">₹{{ booking.amount || 0 }}</span>
+              <span class="payment-pill" [class.paid]="isPaid(booking)" [class.unpaid]="!isPaid(booking)">
+                {{ isPaid(booking) ? 'Paid' : 'Payment pending' }}
+              </span>
+              <span class="payment-note" *ngIf="!isPaid(booking) && booking.status !== 'Cancelled' && booking.status !== 'Completed'">Payment available after service completion.</span>
+              <span class="payment-note ready" *ngIf="!isPaid(booking) && booking.status === 'Completed'">Service completed - payment due now.</span>
+              <span class="payment-ref" *ngIf="booking.razorpayPaymentId">Ref: {{ booking.razorpayPaymentId }}</span>
+            </div>
           </div>
 
           <div class="booking-actions"
-               *ngIf="booking.status === 'Pending' || booking.status === 'Completed'">
+               *ngIf="booking.status === 'Pending' || booking.status === 'Completed' || canPay(booking)">
             <button
-              *ngIf="booking.status === 'Pending'"
+              *ngIf="canPay(booking)"
+              type="button"
+              class="btn btn-primary btn-sm"
+              [disabled]="payingId === booking.id"
+              (click)="payNow(booking)">
+              {{ payingId === booking.id ? 'Processing...' : ('Pay Now ₹' + (booking.amount || 0)) }}
+            </button>
+
+            <button
+              *ngIf="booking.status === 'Pending' && !isPaid(booking)"
               type="button"
               class="btn btn-danger btn-sm"
               (click)="cancelBooking(booking.id)">
@@ -82,7 +109,7 @@
             <div class="review-panel-head">
               <div>
                 <strong>How was your service?</strong>
-                <span>Rate {{ booking.providerName }} for “{{ formatService(booking.service) }}”</span>
+                <span>Rate {{ booking.providerName }} for "{{ formatService(booking.service) }}"</span>
               </div>
               <button type="button" class="review-close"
                       (click)="cancelReview()" aria-label="Close review form">✕</button>
@@ -90,7 +117,7 @@
 
             <div class="star-picker" role="radiogroup" aria-label="Star rating">
               <button type="button" class="star-btn"
-                      *ngFor="let star of stars"
+                      *ngFor="let star of stars; trackBy: trackByStar"
                       [class.active]="star <= reviewRating"
                       [attr.aria-checked]="star === reviewRating"
                       [attr.aria-label]="star + (star === 1 ? ' star' : ' stars')"
@@ -141,4 +168,5 @@
       </a>
     </div>
   </ng-template>
+  </ng-container>
 </section>

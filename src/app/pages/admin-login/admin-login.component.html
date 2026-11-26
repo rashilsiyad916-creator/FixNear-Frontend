@@ -1,0 +1,27 @@
+<div class="admin-login-page">
+  <div class="admin-login-card">
+    <div class="admin-login-head">
+      <span class="eyebrow">FixNear Administration</span>
+      <h1>Admin / Super Admin Login</h1>
+      <p>Sign in to approve provider services & categories, manage customers and providers, and control the platform.</p>
+    </div>
+
+    <form (ngSubmit)="login()" class="admin-login-form">
+      <label for="adminEmail">Admin email</label>
+      <input id="adminEmail" name="email" type="email" [(ngModel)]="email" placeholder="admin@fixnear.app" autocomplete="username">
+
+      <label for="adminPassword">Password</label>
+      <input id="adminPassword" name="password" type="password" [(ngModel)]="password" placeholder="Enter password" autocomplete="current-password">
+
+      <div class="form-error" *ngIf="message">⚠️ {{ message }}</div>
+
+      <button type="submit" class="btn btn-primary btn-lg" [disabled]="loading">
+        {{ loading ? 'Signing in…' : 'Open Admin Dashboard' }}
+      </button>
+
+      <p class="admin-login-hint">Default admin: <code>admin@fixnear.app</code> / <code>Admin123!</code><br>
+        Super admin: <code>superadmin@fixnear.app</code> / <code>SuperAdmin123!</code></p>
+      <p class="admin-login-links"><a routerLink="/login">Customer/Provider login</a> · <a routerLink="/">Back to home</a></p>
+    </form>
+  </div>
+</div>

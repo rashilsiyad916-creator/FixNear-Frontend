@@ -48,6 +48,22 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
+  updateStoredUser(patch: Partial<AuthResponse>): void {
+    const current = this.currentUserSubject.value;
+    if (!current) return;
+    const updated = { ...current, ...patch };
+    localStorage.setItem('fixnear_user', JSON.stringify(updated));
+    this.currentUserSubject.next(updated);
+  }
+
+  uploadProfilePhoto(file: File): Observable<{ url: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<{ url: string }>(`${this.apiUrl}/me/photo`, form).pipe(
+      tap(res => this.updateStoredUser({ profileImage: res.url }))
+    );
+  }
+
   private storeUser(res: AuthResponse): void {
     localStorage.setItem('fixnear_user', JSON.stringify(res));
     this.currentUserSubject.next(res);

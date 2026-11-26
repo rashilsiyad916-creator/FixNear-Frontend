@@ -11,14 +11,14 @@
 
       <h1>
         Your home,<br>
-        <em class="hero-script">handled by</em>
-        <span class="hero-highlight">trusted locals.</span>
+        <em class="hero-script">expertly cared for by</em>
+        <span class="hero-highlight">trusted local pros.</span>
       </h1>
 
       <p class="hero-text">
-        From a dripping tap to a full brand refresh, book background-checked
-        local pros who turn up on time and quote honestly. Compare real
-        reviews, see upfront prices, and cancel free — booking takes minutes.
+        From quick repairs to complete home care, book <strong>verified professionals</strong>
+        who arrive on time, charge <strong>transparently</strong>, and deliver <strong>quality you can
+        trust</strong>. Compare real reviews, see <strong>upfront prices</strong>, and book in minutes.
       </p>
 
       <div class="hero-points">
@@ -44,10 +44,10 @@
 
     <div class="hero-visual">
       <div class="visual-main">
-        <img src="https://images.pexels.com/photos/6050247/pexels-photo-6050247.jpeg?auto=compress&cs=tinysrgb&w=1000"
-             alt="Smiling handyman giving a thumbs up while holding a drill" loading="eager" decoding="async">
+        <img src="https://images.pexels.com/photos/6195125/pexels-photo-6195125.jpeg?auto=compress&cs=tinysrgb&w=1000"
+             alt="Home service team ready to help" loading="eager" fetchpriority="high" decoding="async">
         <div class="visual-sticker">
-          <span class="sticker-quote">“Relax — I’ve got this!”</span>
+          <span class="sticker-quote">"Relax - I've got this!"</span>
           <small>Verified · On time · Fair price</small>
         </div>
         <div class="visual-badge live">
@@ -74,15 +74,20 @@
   </div>
 
   <div class="hero-search-wrap">
-    <span class="search-kicker">Book a verified professional</span>
+    <div class="hero-search-head">
+      <span class="search-kicker">Book a verified professional</span>
+      <p class="search-subtext">Search by service and location to find trusted pros with transparent pricing.</p>
+    </div>
 
-    <app-search-bar [serviceOptions]="serviceOptions" (searchTriggered)="onSearch($event)"></app-search-bar>
+    <app-search-bar [serviceOptions]="serviceOptions" (searchTriggered)="onSearch($event)" placeholder="Enter your area or use current location"></app-search-bar>
 
     <div class="search-popular" *ngIf="fixnearService.categories.length">
-      <span class="popular-label">Popular:</span>
-      <button type="button" class="popular-link"
-              *ngFor="let item of fixnearService.categories | slice:0:4"
-              (click)="category = item.name; search()">{{ item.name }}</button>
+      <span class="popular-label">Popular searches</span>
+      <div class="popular-links">
+        <button type="button" class="popular-link"
+                *ngFor="let item of fixnearService.categories | slice:0:4; trackBy: trackByCategory"
+                (click)="category = item.name; search()">{{ item.name }}</button>
+      </div>
     </div>
   </div>
 </section>
@@ -95,17 +100,17 @@
       <span>Homes served</span>
     </div>
     <div class="stat stat-2">
-      <span class="stat-icon">🛡️</span>
+      <span class="stat-icon">🛠️</span>
       <strong>500+</strong>
       <span>Verified pros</span>
     </div>
     <div class="stat stat-3">
-      <span class="stat-icon">⭐</span>
+      <span class="stat-icon">💬</span>
       <strong>4.9/5</strong>
       <span>Average rating</span>
     </div>
     <div class="stat stat-4">
-      <span class="stat-icon">🏷️</span>
+      <span class="stat-icon">📂</span>
       <strong>Up to ₹800</strong>
       <span>Fair & capped prices</span>
     </div>
@@ -148,21 +153,24 @@
       </div>
 
       <button class="category-card"
-              *ngFor="let item of fixnearService.categories; let i = index"
-              [ngClass]="'pastel-' + (i % 8)"
+              *ngFor="let item of fixnearService.categories; let i = index; trackBy: trackByCategory"
+              [ngClass]="getCategoryColorClass(item, i)"
               (click)="category = item.name; search()">
-        <span class="category-icon">{{ item.icon }}</span>
+        <div class="category-top">
+          <span class="category-icon">{{ item.icon }}</span>
+          <span class="count-badge">
+            {{ getCategoryCount(item.name) }}
+            {{ getCategoryCount(item.name) === 1 ? 'pro' : 'pros' }}
+          </span>
+        </div>
         <div class="category-body">
-          <div class="category-title-row">
-            <h3>{{ item.name }}</h3>
-            <span class="count-badge">
-              {{ fixnearService.countProvidersByCategory(item.name) }}
-              {{ fixnearService.countProvidersByCategory(item.name) === 1 ? 'pro' : 'pros' }}
-            </span>
-          </div>
+          <h3>{{ item.name }}</h3>
           <p>{{ item.description }}</p>
         </div>
-        <span class="arrow-btn" aria-hidden="true">→</span>
+        <div class="category-footer">
+          <span class="category-explore">Explore service</span>
+          <span class="arrow-btn" aria-hidden="true"></span>
+        </div>
       </button>
     </div>
   </div>
@@ -183,11 +191,11 @@
 
     <div class="provider-grid">
       <article class="provider-card"
-               *ngFor="let provider of fixnearService.providers | slice:0:3">
+               *ngFor="let provider of fixnearService.providers | slice:0:3; trackBy: trackByProvider">
         <div class="card-image">
-          <img [src]="providerImage(provider)" [alt]="provider.name + ' - ' + provider.category" loading="lazy" (error)="onProviderImageError(provider, $event)">
+          <img [src]="providerImage(provider)" [alt]="provider.name + ' - ' + provider.category" loading="lazy" decoding="async" (error)="onProviderImageError(provider, $event)" (load)="onProviderImageLoad(provider, $event)">
           <span class="availability" [class.off]="!provider.available">
-            {{ provider.available ? 'Available' : 'Busy' }}
+            {{ provider.available ? 'Available now' : 'Busy now' }}
           </span>
         </div>
 
@@ -226,7 +234,8 @@
     <div class="gallery-grid">
       <figure class="gallery-card tall">
         <img src="assets/services/electrician-wiring-pro-v2.jpg"
-             alt="Professional electrician wiring a panel" loading="lazy">
+             alt="Professional electrician wiring a panel" loading="lazy" decoding="async"
+             onerror="this.onerror=null;this.src='assets/services/electrician-repair-pro-v2.jpg'">
         <figcaption>
           <strong>Electrical work</strong>
           <span>Safe, certified installations</span>
@@ -234,7 +243,8 @@
       </figure>
       <figure class="gallery-card">
         <img src="assets/services/plumber-leak-pro.jpg"
-             alt="Professional plumber fixing pipes" loading="lazy">
+             alt="Professional plumber fixing pipes" loading="lazy" decoding="async"
+             onerror="this.onerror=null;this.src='assets/services/plumber-fitting.jpg'">
         <figcaption>
           <strong>Plumbing</strong>
           <span>Leaks fixed same day</span>
@@ -242,7 +252,8 @@
       </figure>
       <figure class="gallery-card">
         <img src="assets/services/carpenter-pro.jpg"
-             alt="Professional carpenter at work" loading="lazy">
+             alt="Professional carpenter at work" loading="lazy" decoding="async"
+             onerror="this.onerror=null;this.src='assets/services/carpenter.jpg'">
         <figcaption>
           <strong>Carpentry</strong>
           <span>Furniture &amp; fittings</span>
@@ -250,7 +261,8 @@
       </figure>
       <figure class="gallery-card wide">
         <img src="assets/services/mechanic-car-pro.jpg"
-             alt="Professional mechanic servicing a car" loading="lazy">
+             alt="Professional mechanic servicing a car" loading="lazy" decoding="async"
+             onerror="this.onerror=null;this.src='assets/services/mechanic-bike-pro.jpg'">
         <figcaption>
           <strong>Auto repair</strong>
           <span>Engine &amp; service specialists</span>
@@ -258,7 +270,8 @@
       </figure>
       <figure class="gallery-card">
         <img src="assets/services/appliance-repair-pro-v2.jpg"
-             alt="Professional appliance repair technician" loading="lazy">
+             alt="Professional appliance repair technician" loading="lazy" decoding="async"
+             onerror="this.onerror=null;this.src='assets/services/appliance-repair-pro.jpg'">
         <figcaption>
           <strong>Appliance repair</strong>
           <span>All major brands</span>
@@ -281,18 +294,18 @@
       <div class="step">
         <div class="step-num">1</div>
         <h3>Tell us what's wrong</h3>
-        <p>Pick a service and share your area — we'll show pros nearby.</p>
+        <p>Pick a service and share your area - we'll show pros nearby.</p>
       </div>
-      <div class="step-arrow">→</div>
+      <div class="step-arrow"></div>
       <div class="step">
         <div class="step-num">2</div>
         <h3>Pick your pro</h3>
         <p>Compare ratings, prices and real reviews, then send a request.</p>
       </div>
-      <div class="step-arrow">→</div>
+      <div class="step-arrow"></div>
       <div class="step">
         <div class="step-num">3</div>
-        <h3>Relax — it's handled</h3>
+        <h3>Relax - it's handled</h3>
         <p>Your verified pro arrives on time and gets the job done right.</p>
       </div>
     </div>
@@ -301,8 +314,9 @@
 
 <section class="cta">
   <div class="cta-photo">
-    <img src="assets/services/welding-pro-v2.jpg"
-         alt="Professional welder at work">
+    <img src="assets/services/welding-pro-v3.jpg"
+         alt="Professional welder at work"
+         onerror="this.onerror=null;this.src='assets/services/welding-pro-v2.jpg'">
   </div>
   <div class="cta-inner">
     <div class="cta-content">
@@ -329,7 +343,7 @@
     </div>
 
     <div class="testimonial-grid">
-      <article class="testimonial-card" *ngFor="let t of testimonials">
+      <article class="testimonial-card" *ngFor="let t of testimonials; trackBy: trackByTestimonial">
         <div class="t-stars">{{ '★'.repeat(t.rating) }}{{ '☆'.repeat(5 - t.rating) }}</div>
         <p class="t-quote">"{{ t.quote }}"</p>
         <div class="t-author">
@@ -354,7 +368,7 @@
     </div>
 
     <div class="faq-list">
-      <div class="faq-item" *ngFor="let f of faqs"
+      <div class="faq-item" *ngFor="let f of faqs; trackBy: trackByFaq"
            [class.open]="f.open"
            (click)="f.open = !f.open">
         <button class="faq-q" type="button">

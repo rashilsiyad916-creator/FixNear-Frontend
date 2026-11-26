@@ -1,16 +1,32 @@
 
-<section class="details-page" *ngIf="provider; else missing">
+<section class="details-page" *ngIf="loading">
   <div class="page-watermark" aria-hidden="true">FixNear</div>
-  <a routerLink="/providers" class="back-link">
-    ← Back to providers
-  </a>
+  <a routerLink="/providers" class="back-link">Back to providers</a>
+  <div class="loading-state page-loading">
+    <span class="loading-spinner" aria-hidden="true"></span>
+    <span>Loading provider details…</span>
+  </div>
+  <div class="details-layout">
+    <div class="profile-col">
+      <div class="skeleton-card-ui" style="height:260px; margin-bottom:16px;"></div>
+      <div class="skeleton-card-ui" style="height:220px;"></div>
+    </div>
+    <div class="booking-col">
+      <div class="skeleton-card-ui" style="height:420px;"></div>
+    </div>
+  </div>
+</section>
+
+<section class="details-page" *ngIf="!loading && provider">
+  <div class="page-watermark" aria-hidden="true">FixNear</div>
+  <a routerLink="/providers" class="back-link">Back to providers</a>
 
   <div class="details-layout">
     <div class="profile-col">
       <div class="profile-image">
         <img [src]="providerProfileImage" [alt]="provider.name + ' - ' + provider.category" loading="lazy" (error)="onProfileImageError($event)">
         <span class="availability" [class.off]="!provider.available">
-          {{ provider.available ? 'Available now' : 'Currently unavailable' }}
+          {{ provider.available ? 'Available now' : 'Busy now · Bookings paused' }}
         </span>
       </div>
 
@@ -105,8 +121,8 @@
         <ul>
           <li><span>✓</span> Background-verified professionals</li>
           <li><span>✓</span> Transparent, upfront pricing</li>
-          <li><span>✓</span> Secure payment on completion</li>
-          <li><span>✓</span> Free rescheduling support</li>
+          <li><span>✓</span> Secure Razorpay online payment</li>
+          <li><span>✓</span> Booking support and easy tracking</li>
         </ul>
       </div>
     </div>
@@ -121,7 +137,7 @@
           <label>Select service</label>
           <select name="providerServiceId" [(ngModel)]="selectedServiceId">
             <option *ngFor="let service of provider.services" [ngValue]="service.id">
-              {{ formatService(service.serviceName) }} — ₹{{ service.basePrice }}
+              {{ formatService(service.serviceName) }} - ₹{{ service.basePrice }}
             </option>
           </select>
           <div class="service-preview" *ngIf="selectedService">
@@ -148,6 +164,15 @@
         </div>
 
         <div class="form-group">
+          <label for="bookingPhone">Contact number</label>
+          <input id="bookingPhone" type="tel" name="customerPhone" [(ngModel)]="customerPhone"
+                 placeholder="Enter your phone number" required autocomplete="tel"
+                 [class.invalid]="invalid('phone')">
+          <small class="field-hint">We'll share this with the provider so they can reach you about this booking.</small>
+          <small class="field-error" *ngIf="invalid('phone')">Please enter a valid contact number</small>
+        </div>
+
+        <div class="form-group">
           <div class="label-row">
             <label for="bookingAddress">Service location</label>
             <button type="button" class="locate-btn" (click)="useCurrentLocation()"
@@ -156,11 +181,18 @@
               {{ locationStatus === 'locating' ? 'Locating…' : 'Use my location' }}
             </button>
           </div>
-          <input id="bookingAddress" name="address" [(ngModel)]="address"
+          <input #addressInput id="bookingAddress" name="address" [(ngModel)]="address"
+                 (input)="onAddressInput()" (blur)="onAddressBlur()"
                  placeholder="Enter your full address" required
                  [class.invalid]="invalid('address')">
           <small class="field-hint" *ngIf="locationStatus === 'found'">
             Exact GPS location saved. Add a flat number or landmark for the pro.
+          </small>
+          <small class="field-hint" *ngIf="googleMapsConfigured && !googleMapsReady">
+            Loading interactive Google Map…
+          </small>
+          <small class="field-hint" *ngIf="googleMapsConfigured && googleMapsReady">
+            Search an address, click the map, or drag the pin to set the exact service location.
           </small>
           <small class="field-error" *ngIf="invalid('address')">Please enter your address</small>
           <div class="location-actions" *ngIf="address.trim()">
@@ -169,6 +201,18 @@
               🗺️ {{ hasExactLocation ? 'Preview exact pin on the map' : 'Preview this location on the map' }}
             </a>
             <span class="exact-pin-badge" *ngIf="hasExactLocation">✓ Exact GPS pin</span>
+          </div>
+          <div class="google-map-preview" *ngIf="googleMapsConfigured">
+            <div #googleMapContainer class="google-map-canvas" aria-label="Interactive Google Map"></div>
+          </div>
+          <div class="google-map-preview" *ngIf="bookingMapEmbedUrl as embedUrl">
+            <iframe
+              [src]="embedUrl"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+              title="Google Map location preview">
+            </iframe>
           </div>
         </div>
 
@@ -191,21 +235,21 @@
         </div>
 
         <div class="form-success" *ngIf="bookingSuccess">
-          <span>✓</span> Booking request sent! Redirecting to My Bookings…
+          <span>✓</span> Payment successful! Booking confirmed. Redirecting to My Bookings…
         </div>
 
         <button type="submit" class="btn btn-primary btn-lg book-btn"
-                [disabled]="!provider.available || bookingSuccess">
-          {{ bookingSuccess ? 'Request sent ✓' : (provider.available ? 'Request booking' : 'Provider unavailable') }}
+                [disabled]="!provider.available || bookingSuccess || paymentProcessing">
+          {{ bookingSuccess ? 'Booked ✓' : (paymentProcessing ? 'Booking...' : (provider.available ? ('Book Service - ₹' + displayPrice) : 'Busy now - Bookings paused')) }}
         </button>
 
         <p class="booking-note">
-          You won't be charged yet. The provider will confirm your request.
+          Your booking will be saved now. Payment is collected after the service is completed, because the final cost may depend on the work.
         </p>
 
         <div class="booking-perks">
-          <span><span>✓</span> No advance payment</span>
-          <span><span>✓</span> Free rescheduling</span>
+          <span><span>✓</span> Secure booking</span>
+          <span><span>✓</span> Pay after service completion</span>
         </div>
       </div>
     </form>
@@ -246,18 +290,16 @@
     </div>
     <button type="button" class="btn btn-primary" (click)="scrollToBooking()"
             [disabled]="!provider.available">
-      {{ provider.available ? 'Book now' : 'Unavailable' }}
+      {{ provider.available ? 'Book now' : 'Busy now' }}
     </button>
   </div>
 </section>
 
-<ng-template #missing>
-  <section class="details-page">
-    <div class="empty-state">
-      <div class="empty-icon">😕</div>
-      <h2>Provider not found</h2>
-      <p>The provider you're looking for doesn't exist or has been removed.</p>
-      <a routerLink="/providers" class="btn btn-primary">Browse providers</a>
-    </div>
-  </section>
-</ng-template>
+<section class="details-page" *ngIf="!loading && !provider">
+  <div class="empty-state">
+    <div class="empty-icon">?</div>
+    <h2>Provider not found</h2>
+    <p>The provider you're looking for doesn't exist or has been removed.</p>
+    <a routerLink="/providers" class="btn btn-primary">Browse providers</a>
+  </div>
+</section>

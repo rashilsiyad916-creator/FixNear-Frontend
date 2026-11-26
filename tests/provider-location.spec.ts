@@ -11,13 +11,13 @@ test.describe('Provider and location flows', () => {
     if (await first.count()) {
       await first.click();
       await expect(page.getByRole('button', { name: /Use my location/i })).toBeVisible();
-      await expect(page.getByLabel(/Service location|address/i)).toBeVisible();
+      await expect(page.locator('#bookingAddress')).toBeVisible();
     }
   });
 
-  test('provider portal route loads for authenticated providers', async ({ page }) => {
-    await page.goto('/provider-portal');
-    // Unauthenticated users should be redirected or shown auth guard behavior
-    await expect(page).toHaveURL(/login|provider-portal/);
+  test('provider studio route loads for authenticated providers', async ({ page }) => {
+    // Unauthenticated users should be redirected to login
+    await page.goto('/provider');
+    await expect(page).toHaveURL(/\/login/);
   });
 });

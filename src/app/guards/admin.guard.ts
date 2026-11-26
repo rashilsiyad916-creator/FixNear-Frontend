@@ -17,7 +17,7 @@ export class AdminGuard implements CanActivate {
         if (!user?.token) {
           return this.router.createUrlTree(['/login']);
         }
-        if (user.role !== 'Admin') {
+        if (user.role !== 'Admin' && user.role !== 'SuperAdmin') {
           return this.router.createUrlTree([
             user.role === 'Provider' ? '/provider' : '/dashboard'
           ]);

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import {
   CategoryRequest,
   ProviderBooking,
@@ -8,8 +8,12 @@ import {
   ProviderServiceOffering,
   ProviderServiceRequest,
   ProviderStats,
+  ProviderSubscription,
+  ProviderSubscriptionOrderResponse,
+  ProviderSubscriptionStatusResponse,
   Review,
-  ServiceCategory
+  ServiceCategory,
+  SubscriptionPlan
 } from 'src/models/provider';
 import { AuthService } from '../../services/auth.service';
 import { FixnearService } from '../../services/fixnear.service';
@@ -19,7 +23,33 @@ import { serviceImageUrl } from '../../shared/service-image';
 import { mapsUrl, hasCoordinates } from '../../shared/maps';
 import { titleCase } from '../../shared/text-case';
 
-type PortalTab = 'overview' | 'bookings' | 'services' | 'categories' | 'profile' | 'reviews';
+type PortalTab = 'overview' | 'bookings' | 'services' | 'categories' | 'reviews' | 'profile' | 'subscription';
+type ImageUploadTarget = 'profile' | 'service' | 'onboardingService';
+type CropDragMode = 'move' | 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+
+interface CropState {
+  target: ImageUploadTarget;
+  fileName: string;
+  imageSrc: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  displayWidth: number;
+  displayHeight: number;
+  displayLeft: number;
+  displayTop: number;
+  cropX: number;
+  cropY: number;
+  cropWidth: number;
+  cropHeight: number;
+  dragging: boolean;
+  dragMode: CropDragMode | null;
+  dragStartX: number;
+  dragStartY: number;
+  startCropX: number;
+  startCropY: number;
+  startCropWidth: number;
+  startCropHeight: number;
+}
 
 interface CompletenessItem {
   key: string;
@@ -39,6 +69,7 @@ interface ProfileForm {
   categoryId: number | null;
   serviceName: string;
   serviceDescription: string;
+  serviceImageUrl: string | null;
   basePrice: number;
 }
 
@@ -67,6 +98,11 @@ export class ProviderPortalComponent implements OnInit {
   showServiceForm = false;
   bookingFilter = 'All';
   bookingSearch = '';
+  bookingRange: 'all' | 'today' | '7' | '30' = 'all';
+
+  cropState: CropState | null = null;
+  readonly cropViewportSize = 360;
+  readonly minCropSize = 40;
 
   profile: ProviderProfile | null = null;
   stats: ProviderStats | null = null;
@@ -80,6 +116,10 @@ export class ProviderPortalComponent implements OnInit {
   categoryRequestName = '';
   categoryRequestDescription = '';
   categorySearch = '';
+
+  subscriptionStatus: ProviderSubscriptionStatusResponse | null = null;
+  subscriptionLoading = false;
+  subscriptionBuyingPlanId: string | null = null;
 
   profileForm: ProfileForm = this.emptyProfileForm();
   serviceForm: ServiceForm = this.emptyServiceForm();
@@ -111,14 +151,16 @@ export class ProviderPortalComponent implements OnInit {
       services: this.portal.getServices(),
       bookings: this.portal.getBookings(),
       reviews: this.portal.getReviews(),
-      categoryRequests: this.portal.getCategoryRequests()
-    }).subscribe(({ profile, stats, services, bookings, reviews, categoryRequests }) => {
+      categoryRequests: this.portal.getCategoryRequests(),
+      subscription: this.portal.getSubscriptionStatus()
+    }).subscribe(({ profile, stats, services, bookings, reviews, categoryRequests, subscription }) => {
       this.profile = profile;
       this.stats = stats;
       this.services = services;
       this.bookings = bookings;
       this.reviews = reviews;
       this.categoryRequests = categoryRequests;
+      this.subscriptionStatus = subscription;
       this.loading = false;
 
       if (profile) {
@@ -132,6 +174,7 @@ export class ProviderPortalComponent implements OnInit {
           categoryId: null,
           serviceName: '',
           serviceDescription: '',
+          serviceImageUrl: null,
           basePrice: 0
         };
       } else {
@@ -151,8 +194,19 @@ export class ProviderPortalComponent implements OnInit {
 
   get filteredBookings(): ProviderBooking[] {
     const term = this.bookingSearch.trim().toLowerCase();
+    const todayIso = this.localTodayIsoString();
     return this.bookings.filter(b => {
       if (this.bookingFilter !== 'All' && b.status !== this.bookingFilter) return false;
+      if (this.bookingRange !== 'all' && b.date) {
+        if (this.bookingRange === 'today' && b.date !== todayIso) return false;
+        if (this.bookingRange === '7' || this.bookingRange === '30') {
+          const days = Number(this.bookingRange);
+          const limit = new Date();
+          limit.setDate(limit.getDate() - days);
+          const limitIso = this.toIsoLocalDate(limit);
+          if (b.date < limitIso || b.date > todayIso) return false;
+        }
+      }
       if (!term) return true;
       const haystack = [
         b.id,
@@ -224,7 +278,7 @@ export class ProviderPortalComponent implements OnInit {
         key: 'photo',
         label: 'Storefront photo',
         hint: 'A friendly face builds trust',
-        done: !!p?.image,
+        done: this.hasProviderStorefrontPhoto,
         tab: 'profile'
       },
       {
@@ -271,7 +325,7 @@ export class ProviderPortalComponent implements OnInit {
 
   get completenessHeadline(): string {
     if (this.completenessScore >= 100) return 'Storefront fully polished';
-    if (this.completenessScore >= 70) return 'Almost there — a few finishing touches';
+    if (this.completenessScore >= 70) return 'Almost there - a few finishing touches';
     if (this.completenessScore >= 40) return 'Your storefront is taking shape';
     return 'Let’s get your storefront ready';
   }
@@ -287,6 +341,33 @@ export class ProviderPortalComponent implements OnInit {
 
   get serviceFormHasCustomImage(): boolean {
     return !!this.serviceForm.imageUrl;
+  }
+
+  get onboardingServiceImage(): string {
+    const category = this.categories.find(c => c.id === this.profileForm.categoryId);
+    return serviceImageUrl(this.profileForm.serviceImageUrl, category?.name);
+  }
+
+  get onboardingServiceHasCustomImage(): boolean {
+    return !!this.profileForm.serviceImageUrl;
+  }
+
+  get providerStorefrontPhoto(): string | null {
+    const image = this.profile?.image?.trim();
+    if (!image) return null;
+
+    const normalized = image.startsWith('/') ? image.slice(1) : image;
+    const systemDefaults = new Set([
+      'assets/services/electrician-wiring-pro-v2.jpg',
+      'assets/services/fixnear-services-business.jpg',
+      'assets/services/fixnear-services-business.png'
+    ]);
+
+    return systemDefaults.has(normalized) ? null : image;
+  }
+
+  get hasProviderStorefrontPhoto(): boolean {
+    return !!this.providerStorefrontPhoto;
   }
 
   get pendingCategoryRequests(): CategoryRequest[] {
@@ -414,7 +495,47 @@ export class ProviderPortalComponent implements OnInit {
   }
 
   statusCount(status: string): number {
+    if (status === 'All') return this.bookings.length;
     return this.bookings.filter(b => b.status === status).length;
+  }
+
+  bookingStatCount(status: 'All' | 'Pending' | 'Accepted' | 'Completed' | 'Cancelled'): number {
+    const stats = this.stats;
+    if (status === 'All') return stats?.totalBookings ?? this.bookings.length;
+    if (status === 'Pending') return stats?.pendingBookings ?? this.bookings.filter(b => b.status === 'Pending').length;
+    if (status === 'Accepted') return stats?.acceptedBookings ?? this.bookings.filter(b => b.status === 'Accepted').length;
+    if (status === 'Completed') return stats?.completedBookings ?? this.bookings.filter(b => b.status === 'Completed').length;
+    return stats?.cancelledBookings ?? this.bookings.filter(b => b.status === 'Cancelled').length;
+  }
+
+  serviceIconLetter(serviceName: string): string {
+    const name = (serviceName || '').trim();
+    return name ? name.charAt(0).toUpperCase() : 'S';
+  }
+
+  serviceIconTone(serviceName: string): string {
+    const name = (serviceName || '').trim().toLowerCase();
+    if (name.includes('mobile') || name.includes('phone') || name.includes('electronic')) return 'violet';
+    if (name.includes('plumb') || name.includes('water') || name.includes('tap')) return 'sky';
+    if (name.includes('electric') || name.includes('wiring') || name.includes('fan')) return 'amber';
+    if (name.includes('clean')) return 'green';
+    if (name.includes('paint')) return 'rose';
+    return 'blue';
+  }
+
+  bookingIdLabel(booking: ProviderBooking): string {
+    const raw = String(booking.id || '').padStart(4, '0');
+    return `#BK${raw}`;
+  }
+
+  private localTodayIsoString(): string {
+    return this.toIsoLocalDate(new Date());
+  }
+
+  private toIsoLocalDate(date: Date): string {
+    const month = `${date.getMonth() + 1}`.padStart(2, '0');
+    const day = `${date.getDate()}`.padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
   }
 
   saveProfile(): void {
@@ -455,6 +576,7 @@ export class ProviderPortalComponent implements OnInit {
       request.categoryId = this.profileForm.categoryId!;
       request.serviceName = titleCase(this.profileForm.serviceName);
       request.serviceDescription = this.profileForm.serviceDescription.trim();
+      request.serviceImageUrl = this.profileForm.serviceImageUrl;
       request.basePrice = Number(this.profileForm.basePrice) || 0;
     }
 
@@ -462,6 +584,7 @@ export class ProviderPortalComponent implements OnInit {
     this.portal.saveProfile(request).subscribe({
       next: saved => {
         this.profile = saved;
+        this.authService.updateStoredUser({ profileImage: saved.image, fullName: saved.businessName || this.authService.currentUser?.fullName });
         this.savingProfile = false;
         this.toast.success(
           this.isOnboarding
@@ -473,38 +596,31 @@ export class ProviderPortalComponent implements OnInit {
       },
       error: err => {
         this.savingProfile = false;
-        this.toast.error(err?.error?.message || 'Could not save your profile.');
+        const msg = err?.error?.message || 'Could not save your profile.';
+        this.toast.error(msg);
+        if (/subscription/i.test(msg)) this.setTab('subscription');
       }
     });
   }
 
   onPhotoSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
-      this.toast.error('Only JPG, PNG or WEBP images are allowed.');
-      return;
-    }
-
-    this.uploadingPhoto = true;
-    this.portal.uploadPhoto(file).subscribe({
-      next: res => {
-        if (this.profile) this.profile.image = res.imageUrl;
-        this.uploadingPhoto = false;
-        this.toast.success('Profile photo updated.');
-        input.value = '';
-      },
-      error: err => {
-        this.uploadingPhoto = false;
-        input.value = '';
-        this.toast.error(err?.error?.message || 'Photo upload failed.');
-      }
-    });
+    this.openImageCropper(event, 'profile');
   }
 
   onServicePhotoSelected(event: Event): void {
+    this.openImageCropper(event, 'service');
+  }
+
+  removeServicePhoto(): void {
+    this.serviceForm.imageUrl = null;
+    this.toast.info('Using the category photo for this service.');
+  }
+
+  onOnboardingServicePhotoSelected(event: Event): void {
+    this.openImageCropper(event, 'onboardingService');
+  }
+
+  private openImageCropper(event: Event, target: ImageUploadTarget): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -515,25 +631,327 @@ export class ProviderPortalComponent implements OnInit {
       return;
     }
 
-    this.uploadingServicePhoto = true;
-    this.portal.uploadServicePhoto(file).subscribe({
-      next: res => {
-        this.serviceForm.imageUrl = res.imageUrl;
-        this.uploadingServicePhoto = false;
-        this.toast.success('Service photo added.');
+    if (file.size > 5 * 1024 * 1024) {
+      this.toast.error('Image must be 5 MB or smaller.');
+      input.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const src = String(reader.result || '');
+      const img = new Image();
+      img.onload = () => {
+        const naturalWidth = img.naturalWidth || img.width;
+        const naturalHeight = img.naturalHeight || img.height;
+        const scale = Math.min(this.cropViewportSize / naturalWidth, this.cropViewportSize / naturalHeight);
+        const displayWidth = naturalWidth * scale;
+        const displayHeight = naturalHeight * scale;
+        const displayLeft = (this.cropViewportSize - displayWidth) / 2;
+        const displayTop = (this.cropViewportSize - displayHeight) / 2;
+
+        let cropWidth = displayWidth;
+        let cropHeight = displayHeight;
+        let cropX = displayLeft;
+        let cropY = displayTop;
+        if (target === 'profile') {
+          const size = Math.min(displayWidth, displayHeight);
+          cropWidth = size;
+          cropHeight = size;
+          cropX = displayLeft + (displayWidth - size) / 2;
+          cropY = displayTop + (displayHeight - size) / 2;
+        }
+
+        this.cropState = {
+          target,
+          fileName: file.name,
+          imageSrc: src,
+          naturalWidth,
+          naturalHeight,
+          displayWidth,
+          displayHeight,
+          displayLeft,
+          displayTop,
+          cropX,
+          cropY,
+          cropWidth,
+          cropHeight,
+          dragging: false,
+          dragMode: null,
+          dragStartX: 0,
+          dragStartY: 0,
+          startCropX: cropX,
+          startCropY: cropY,
+          startCropWidth: cropWidth,
+          startCropHeight: cropHeight
+        };
         input.value = '';
-      },
-      error: err => {
-        this.uploadingServicePhoto = false;
+      };
+      img.onerror = () => {
+        this.toast.error('Could not load that image. Please try another file.');
         input.value = '';
-        this.toast.error(err?.error?.message || 'Service photo upload failed.');
+      };
+      img.src = src;
+    };
+    reader.onerror = () => {
+      this.toast.error('Could not read that image. Please try again.');
+      input.value = '';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  get cropImageStyle(): { [key: string]: string } {
+    if (!this.cropState) return {};
+    return {
+      width: `${this.cropState.displayWidth}px`,
+      height: `${this.cropState.displayHeight}px`,
+      left: `${this.cropState.displayLeft}px`,
+      top: `${this.cropState.displayTop}px`
+    };
+  }
+
+  get cropSelectionStyle(): { [key: string]: string } {
+    if (!this.cropState) return {};
+    return {
+      left: `${this.cropState.cropX}px`,
+      top: `${this.cropState.cropY}px`,
+      width: `${this.cropState.cropWidth}px`,
+      height: `${this.cropState.cropHeight}px`,
+      borderRadius: this.cropState.target === 'profile' ? '50%' : '0'
+    };
+  }
+
+  get isRoundCrop(): boolean {
+    return this.cropState?.target === 'profile';
+  }
+
+  startCropDrag(event: MouseEvent | TouchEvent, mode: CropDragMode = 'move'): void {
+    if (!this.cropState) return;
+    const point = this.getPointer(event);
+    if (!point) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cropState.dragging = true;
+    this.cropState.dragMode = mode;
+    this.cropState.dragStartX = point.x;
+    this.cropState.dragStartY = point.y;
+    this.cropState.startCropX = this.cropState.cropX;
+    this.cropState.startCropY = this.cropState.cropY;
+    this.cropState.startCropWidth = this.cropState.cropWidth;
+    this.cropState.startCropHeight = this.cropState.cropHeight;
+  }
+
+  onCropDrag(event: MouseEvent | TouchEvent): void {
+    if (!this.cropState?.dragging || !this.cropState.dragMode) return;
+    const point = this.getPointer(event);
+    if (!point) return;
+    event.preventDefault();
+
+    const dx = point.x - this.cropState.dragStartX;
+    const dy = point.y - this.cropState.dragStartY;
+    const minW = Math.min(this.minCropSize, this.cropState.displayWidth);
+    const minH = Math.min(this.minCropSize, this.cropState.displayHeight);
+    const imgLeft = this.cropState.displayLeft;
+    const imgTop = this.cropState.displayTop;
+    const imgRight = this.cropState.displayLeft + this.cropState.displayWidth;
+    const imgBottom = this.cropState.displayTop + this.cropState.displayHeight;
+
+    let x = this.cropState.startCropX;
+    let y = this.cropState.startCropY;
+    let w = this.cropState.startCropWidth;
+    let h = this.cropState.startCropHeight;
+    const mode = this.cropState.dragMode;
+
+    if (mode === 'move') {
+      x = Math.min(imgRight - w, Math.max(imgLeft, x + dx));
+      y = Math.min(imgBottom - h, Math.max(imgTop, y + dy));
+    } else if (this.cropState.target === 'profile') {
+      const startCenterX = this.cropState.startCropX + this.cropState.startCropWidth / 2;
+      const startCenterY = this.cropState.startCropY + this.cropState.startCropHeight / 2;
+      const maxSize = Math.min(this.cropState.displayWidth, this.cropState.displayHeight);
+      let size = this.cropState.startCropWidth;
+
+      if (mode === 'e' || mode === 'ne' || mode === 'se') size = this.cropState.startCropWidth + dx * 2;
+      else if (mode === 'w' || mode === 'nw' || mode === 'sw') size = this.cropState.startCropWidth - dx * 2;
+      else if (mode === 's') size = this.cropState.startCropHeight + dy * 2;
+      else if (mode === 'n') size = this.cropState.startCropHeight - dy * 2;
+
+      const minSize = Math.min(this.minCropSize, maxSize);
+      size = Math.max(minSize, Math.min(maxSize, size));
+
+      x = startCenterX - size / 2;
+      y = startCenterY - size / 2;
+      if (x < imgLeft) x = imgLeft;
+      if (y < imgTop) y = imgTop;
+      if (x + size > imgRight) x = imgRight - size;
+      if (y + size > imgBottom) y = imgBottom - size;
+      w = size;
+      h = size;
+    } else {
+      if (mode.includes('e')) w = Math.min(imgRight - x, Math.max(minW, w + dx));
+      if (mode.includes('s')) h = Math.min(imgBottom - y, Math.max(minH, h + dy));
+      if (mode.includes('w')) {
+        const newX = Math.min(x + w - minW, Math.max(imgLeft, x + dx));
+        w = w + (x - newX);
+        x = newX;
       }
+      if (mode.includes('n')) {
+        const newY = Math.min(y + h - minH, Math.max(imgTop, y + dy));
+        h = h + (y - newY);
+        y = newY;
+      }
+    }
+
+    this.cropState.cropX = x;
+    this.cropState.cropY = y;
+    this.cropState.cropWidth = w;
+    this.cropState.cropHeight = h;
+  }
+
+  endCropDrag(): void {
+    if (this.cropState) {
+      this.cropState.dragging = false;
+      this.cropState.dragMode = null;
+    }
+  }
+
+  private getPointer(event: MouseEvent | TouchEvent): { x: number; y: number } | null {
+    if ('touches' in event) {
+      const touch = event.touches[0] || event.changedTouches[0];
+      return touch ? { x: touch.clientX, y: touch.clientY } : null;
+    }
+    return { x: event.clientX, y: event.clientY };
+  }
+
+  cancelImageCrop(): void {
+    this.cropState = null;
+  }
+
+  async confirmImageCrop(): Promise<void> {
+    if (!this.cropState) return;
+    const { target } = this.cropState;
+    try {
+      const file = await this.createCroppedFile();
+      this.cropState = null;
+
+      if (target === 'profile') {
+        this.uploadingPhoto = true;
+        this.portal.uploadPhoto(file).subscribe({
+          next: res => {
+            if (this.profile) this.profile.image = res.imageUrl;
+            this.authService.updateStoredUser({ profileImage: res.imageUrl });
+            this.uploadingPhoto = false;
+            this.toast.success('Profile photo updated.');
+          },
+          error: err => {
+            this.uploadingPhoto = false;
+            this.toast.error(err?.error?.message || 'Photo upload failed.');
+          }
+        });
+        return;
+      }
+
+      this.uploadingServicePhoto = true;
+      this.portal.uploadServicePhoto(file).subscribe({
+        next: res => {
+          if (target === 'service') {
+            this.serviceForm.imageUrl = res.imageUrl;
+            this.toast.success('Service photo added.');
+          } else {
+            this.profileForm.serviceImageUrl = res.imageUrl;
+            this.toast.success('First service photo added.');
+          }
+          this.uploadingServicePhoto = false;
+        },
+        error: err => {
+          this.uploadingServicePhoto = false;
+          this.toast.error(err?.error?.message || 'Service photo upload failed.');
+        }
+      });
+    } catch {
+      this.toast.error('Could not prepare the selected image. Please try again.');
+    }
+  }
+
+  private createCroppedFile(): Promise<File> {
+    return new Promise((resolve, reject) => {
+      if (!this.cropState) {
+        reject(new Error('No image selected'));
+        return;
+      }
+      const state = this.cropState;
+      const image = new Image();
+      image.onload = () => {
+        const scaleX = state.naturalWidth / state.displayWidth;
+        const scaleY = state.naturalHeight / state.displayHeight;
+        const sx = (state.cropX - state.displayLeft) * scaleX;
+        const sy = (state.cropY - state.displayTop) * scaleY;
+        const sw = state.cropWidth * scaleX;
+        const sh = state.cropHeight * scaleY;
+
+        const outputWidth = Math.max(1, Math.round(sw));
+        const outputHeight = Math.max(1, Math.round(sh));
+        const canvas = document.createElement('canvas');
+        canvas.width = outputWidth;
+        canvas.height = outputHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas unavailable'));
+          return;
+        }
+
+        if (state.target === 'profile') {
+          ctx.clearRect(0, 0, outputWidth, outputHeight);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(outputWidth / 2, outputHeight / 2, Math.min(outputWidth, outputHeight) / 2, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.drawImage(image, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
+          ctx.restore();
+
+          canvas.toBlob(blob => {
+            if (!blob) {
+              reject(new Error('Could not create image'));
+              return;
+            }
+            const safeName = state.fileName.replace(/\.(jpe?g|png|webp)$/i, '') + '.png';
+            resolve(new File([blob], safeName, { type: 'image/png' }));
+          }, 'image/png');
+          return;
+        }
+
+        ctx.drawImage(image, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
+
+        canvas.toBlob(blob => {
+          if (!blob) {
+            reject(new Error('Could not create image'));
+            return;
+          }
+          const safeName = state.fileName.replace(/\.(jpe?g|png|webp)$/i, '') + '.jpg';
+          resolve(new File([blob], safeName, { type: 'image/jpeg', lastModified: Date.now() } as any));
+        }, 'image/jpeg', 0.92);
+      };
+      image.onerror = () => reject(new Error('Could not load image'));
+      image.src = state.imageSrc;
     });
   }
 
-  removeServicePhoto(): void {
-    this.serviceForm.imageUrl = null;
-    this.toast.info('Using the category photo for this service.');
+  removeOnboardingServicePhoto(): void {
+    this.profileForm.serviceImageUrl = null;
+    this.toast.info('Using the category photo for your first service.');
+  }
+
+  openPublicProfile(): void {
+    const url = this.publicProfileUrl;
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  get publicProfileUrl(): string | null {
+    const slug = this.profile?.businessName?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return slug ? `/providers/${slug}` : null;
   }
 
   toggleAvailability(): void {
@@ -544,8 +962,8 @@ export class ProviderPortalComponent implements OnInit {
         if (this.profile) this.profile.available = res.available;
         this.toast.info(
           res.available
-            ? 'You are now accepting new bookings.'
-            : 'You are marked unavailable for new bookings.'
+            ? 'Bookings resumed. Customers can book your services again.'
+            : 'Services paused. Customers can’t place new bookings while you’re busy.'
         );
       },
       error: () => this.toast.error('Could not update availability.')
@@ -553,6 +971,11 @@ export class ProviderPortalComponent implements OnInit {
   }
 
   openNewService(): void {
+    if (!this.subscriptionStatus?.hasActiveSubscription) {
+      this.toast.info('An active subscription is required to add services.');
+      this.setTab('subscription');
+      return;
+    }
     this.serviceForm = this.emptyServiceForm();
     this.showServiceForm = true;
   }
@@ -599,7 +1022,12 @@ export class ProviderPortalComponent implements OnInit {
     };
 
     this.savingService = true;
-    const done = () => {
+    const done = (saved?: ProviderServiceOffering) => {
+      if (saved) {
+        const index = this.services.findIndex(s => s.id === saved.id);
+        if (index >= 0) this.services[index] = saved;
+        else this.services = [saved, ...this.services];
+      }
       this.savingService = false;
       this.showServiceForm = false;
       this.serviceForm = this.emptyServiceForm();
@@ -608,9 +1036,9 @@ export class ProviderPortalComponent implements OnInit {
 
     if (this.serviceForm.id) {
       this.portal.updateService(this.serviceForm.id, request).subscribe({
-        next: () => {
+        next: (updated) => {
           this.toast.success('Service updated.');
-          done();
+          done(updated);
         },
         error: err => {
           this.savingService = false;
@@ -619,13 +1047,15 @@ export class ProviderPortalComponent implements OnInit {
       });
     } else {
       this.portal.addService(request).subscribe({
-        next: () => {
+        next: (created) => {
           this.toast.success('Service added to your storefront.');
-          done();
+          done(created);
         },
         error: err => {
           this.savingService = false;
-          this.toast.error(err?.error?.message || 'Could not add service.');
+          const msg = err?.error?.message || 'Could not add service.';
+          this.toast.error(msg);
+          if (/subscription/i.test(msg)) this.setTab('subscription');
         }
       });
     }
@@ -660,7 +1090,7 @@ export class ProviderPortalComponent implements OnInit {
       next: () => {
         this.toast.success(
           service.bookingCount > 0
-            ? 'Service hidden — past bookings are preserved.'
+            ? 'Service hidden - past bookings are preserved.'
             : 'Service deleted.'
         );
         this.reloadServices();
@@ -752,6 +1182,124 @@ export class ProviderPortalComponent implements OnInit {
     this.toast.success(`Exported ${rows.length} booking${rows.length === 1 ? '' : 's'} to CSV.`);
   }
 
+  loadSubscription(): void {
+    this.subscriptionLoading = true;
+    this.portal.getSubscriptionStatus().subscribe({
+      next: (res) => { this.subscriptionStatus = res; this.subscriptionLoading = false; },
+      error: () => { this.subscriptionLoading = false; this.toast.error('Could not load subscription details.'); }
+    });
+  }
+
+  buySubscription(plan: SubscriptionPlan): void {
+    if (this.subscriptionBuyingPlanId) return;
+    this.subscriptionBuyingPlanId = plan.planId;
+    this.portal.createSubscriptionOrder(plan.planId).subscribe({
+      next: async (order: ProviderSubscriptionOrderResponse) => {
+        try {
+          if (this.fixnear.isPlaceholderRazorpayKey(order.keyId)) {
+            await firstValueFrom(this.portal.verifySubscriptionPayment({
+              subscriptionId: order.subscriptionId,
+              razorpayOrderId: order.orderId,
+              razorpayPaymentId: `pay_sub_dev_${order.subscriptionId}_${Date.now()}`,
+              razorpaySignature: 'PLAYWRIGHT_TEST_SIGNATURE'
+            }));
+            this.toast.success(`${plan.name} subscription activated (test mode)!`);
+            this.subscriptionBuyingPlanId = null;
+            this.loadSubscription();
+            return;
+          }
+          const loaded = await this.fixnear.loadRazorpayScript();
+          if (!loaded || !(window as any).Razorpay) throw new Error('Razorpay checkout could not be loaded.');
+          const options = {
+            key: order.keyId,
+            amount: order.amountPaise,
+            currency: order.currency,
+            name: order.companyName || 'FixNear',
+            description: order.description || `Subscription - ${plan.name}`,
+            order_id: order.orderId,
+            prefill: { name: order.prefillName, email: order.prefillEmail, contact: order.prefillContact },
+            theme: { color: '#1f8a57' },
+            handler: (response: any) => {
+              this.portal.verifySubscriptionPayment({
+                subscriptionId: order.subscriptionId,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature
+              }).subscribe({
+                next: () => { this.subscriptionBuyingPlanId = null; this.toast.success(`${plan.name} subscription activated!`); this.loadSubscription(); },
+                error: (err) => { this.subscriptionBuyingPlanId = null; this.toast.error(err?.error?.message || 'Payment verification failed.'); this.loadSubscription(); }
+              });
+            },
+            modal: { ondismiss: () => { this.subscriptionBuyingPlanId = null; this.toast.info('Payment cancelled.'); } }
+          };
+          const rzp = new (window as any).Razorpay(options);
+          rzp.on('payment.failed', (resp: any) => { this.subscriptionBuyingPlanId = null; this.toast.error(resp?.error?.description || 'Payment failed. Please try again.'); });
+          rzp.open();
+        } catch (e: any) {
+          this.subscriptionBuyingPlanId = null;
+          this.toast.error(e?.message || 'Could not start subscription payment.');
+        }
+      },
+      error: (err) => { this.subscriptionBuyingPlanId = null; this.toast.error(err?.error?.message || 'Could not create subscription order.'); }
+    });
+  }
+
+  get activeSubscription(): ProviderSubscription | null {
+    return this.subscriptionStatus?.currentSubscription ?? null;
+  }
+
+  get isSubscriptionEndingSoon(): boolean {
+    const s = this.activeSubscription;
+    if (!s?.endsAt) return false;
+    const days = (new Date(s.endsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+    return days > 0 && days <= 7;
+  }
+
+  get subscriptionDaysLeft(): number {
+    const s = this.activeSubscription;
+    if (!s?.endsAt) return 0;
+    return Math.max(0, Math.ceil((new Date(s.endsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+  }
+
+  readonly fallbackPlans: SubscriptionPlan[] = [
+    {
+      planId: '1M',
+      name: '1 Month',
+      durationMonths: 1,
+      amount: 499,
+      currency: 'INR',
+      description: 'Try FixNear for 1 month. Add your services, get visible to customers, and receive bookings.',
+      recommended: false
+    },
+    {
+      planId: '3M',
+      name: '3 Months',
+      durationMonths: 3,
+      amount: 899,
+      currency: 'INR',
+      description: 'Popular plan for growing providers. Add services, manage bookings, and stay visible for 3 months.',
+      recommended: false
+    },
+    {
+      planId: '1Y',
+      name: '12 Months',
+      durationMonths: 12,
+      amount: 2299,
+      currency: 'INR',
+      description: 'Best value for full-year service. Add unlimited services, get bookings, and stay active for 12 months.',
+      recommended: true
+    }
+  ];
+
+  get plans(): SubscriptionPlan[] {
+    const fromApi = this.subscriptionStatus?.plans;
+    return fromApi && fromApi.length ? fromApi : this.fallbackPlans;
+  }
+
+  get subscriptionLoadFailed(): boolean {
+    return !this.subscriptionStatus;
+  }
+
   money(value: number): string {
     return `₹${Number(value || 0).toLocaleString('en-IN')}`;
   }
@@ -769,7 +1317,7 @@ export class ProviderPortalComponent implements OnInit {
   }
 
   prettyDate(value: string): string {
-    if (!value) return '—';
+    if (!value) return '-';
     const date = new Date(value + 'T00:00:00');
     if (isNaN(date.getTime())) return value;
     return date.toLocaleDateString('en-IN', {
@@ -780,7 +1328,8 @@ export class ProviderPortalComponent implements OnInit {
   }
 
   stars(rating: number): string {
-    return '★★★★★'.slice(0, Math.round(rating)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(rating));
+    const value = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+    return `${value}/5`;
   }
 
   private emptyProfileForm(): ProfileForm {
@@ -794,6 +1343,7 @@ export class ProviderPortalComponent implements OnInit {
       categoryId: null,
       serviceName: '',
       serviceDescription: '',
+      serviceImageUrl: null,
       basePrice: 0
     };
   }

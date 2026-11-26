@@ -13,6 +13,7 @@ import { MyBookingsComponent } from './pages/my-bookings/my-bookings.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { ProviderPortalComponent } from './pages/provider-portal/provider-portal.component';
 import { AdminApprovalsComponent } from './pages/admin-approvals/admin-approvals.component';
+import { AdminLoginComponent } from './pages/admin-login/admin-login.component';
 import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { AuthGuard } from './guards/auth.guard';
 import { ProviderGuard } from './guards/provider.guard';
@@ -27,12 +28,18 @@ const routes: Routes = [
   { path: 'my-bookings', component: MyBookingsComponent, canActivate: [AuthGuard] },
   { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
   { path: 'provider', component: ProviderPortalComponent, canActivate: [ProviderGuard] },
+  { path: 'admin/login', component: AdminLoginComponent },
   { path: 'admin', component: AdminApprovalsComponent, canActivate: [AdminGuard] },
   { path: '**', component: NotFoundComponent }
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  imports: [RouterModule.forRoot(routes, {
+    scrollPositionRestoration: 'enabled',
+    anchorScrolling: 'enabled',
+    scrollOffset: [0, 72],
+    onSameUrlNavigation: 'reload'
+  })],
   exports: [RouterModule]
 })
 export class AppRoutingModule {}

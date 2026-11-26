@@ -2,82 +2,455 @@
   <div class="admin-hero">
     <div class="admin-hero-inner">
       <span class="eyebrow">Admin workspace</span>
-      <h1>Category approvals</h1>
-      <p>Review categories requested by providers. Approving a request publishes it to every provider and customer.</p>
+      <h1>{{ isSuperAdmin ? 'Super Admin Dashboard' : 'Admin Dashboard' }}</h1>
+      <p>Manage everything in FixNear: overview, bookings, categories, services, customers, providers, and platform access.</p>
     </div>
   </div>
 
   <div class="admin-body">
-    <div class="admin-toolbar">
-      <div class="admin-filters" role="tablist" aria-label="Category request status">
-        <button type="button" class="admin-filter"
-                *ngFor="let option of filters"
-                [class.active]="filter === option"
-                (click)="setFilter(option)">
-          {{ option }}
-        </button>
+    <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+      <div class="admin-tabs-group">
+        <span class="tabs-group-label">Dashboard</span>
+        <div class="tabs-group-items">
+          <button type="button" class="admin-tab" [class.active]="tab==='overview'" (click)="setTab('overview')">Overview</button>
+          <button type="button" class="admin-tab" [class.active]="tab==='bookings'" (click)="setTab('bookings')">Bookings</button>
+        </div>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" (click)="load()" [disabled]="loading">
-        Refresh queue
-      </button>
+      <div class="admin-tabs-group">
+        <span class="tabs-group-label">Approvals</span>
+        <div class="tabs-group-items">
+          <button type="button" class="admin-tab has-badge" [class.active]="tab==='categories'" (click)="setTab('categories')">
+            <span class="tab-label">Category requests</span>
+            <span class="notify-badge" *ngIf="pendingCategoryCount > 0">{{ pendingCategoryCount }}</span>
+          </button>
+          <button type="button" class="admin-tab has-badge" [class.active]="tab==='services'" (click)="setTab('services')">
+            <span class="tab-label">Service requests</span>
+            <span class="notify-badge" *ngIf="pendingServiceCount > 0">{{ pendingServiceCount }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="admin-tabs-group">
+        <span class="tabs-group-label">Management</span>
+        <div class="tabs-group-items">
+          <button type="button" class="admin-tab" [class.active]="tab==='manage-categories'" (click)="setTab('manage-categories')">Manage categories</button>
+          <button type="button" class="admin-tab" [class.active]="tab==='manage-services'" (click)="setTab('manage-services')">Manage services</button>
+          <button type="button" class="admin-tab" [class.active]="tab==='customers'" (click)="setTab('customers')">Customers</button>
+          <button type="button" class="admin-tab" [class.active]="tab==='providers'" (click)="setTab('providers')">Providers</button>
+          <button type="button" class="admin-tab" [class.active]="tab==='subscriptions'" (click)="setTab('subscriptions')">Subscriptions</button>
+          <button type="button" class="admin-tab" *ngIf="isSuperAdmin" [class.active]="tab==='users'" (click)="setTab('users')">Users &amp; Roles</button>
+        </div>
+      </div>
     </div>
 
-    <div class="admin-loading" *ngIf="loading">
-      <span class="spinner"></span> Loading requests…
+    <div class="admin-toolbar" *ngIf="tab==='categories' || tab==='services' || tab==='subscriptions'">
+      <div class="admin-filters" *ngIf="tab!=='subscriptions'"><button type="button" class="admin-filter" *ngFor="let option of filters" [class.active]="filter===option" (click)="setFilter(option)">{{ option }}</button></div>
+      <div class="admin-filters" *ngIf="tab==='subscriptions'"><button type="button" class="admin-filter" *ngFor="let option of subscriptionFilters" [class.active]="subscriptionFilter===option" (click)="setSubscriptionFilter(option)">{{ option }}</button></div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()" [disabled]="loading">Refresh</button>
+    </div>
+    <div class="admin-toolbar" *ngIf="tab==='bookings'">
+      <div class="admin-filters"><button type="button" class="admin-filter" *ngFor="let option of bookingFilters" [class.active]="bookingFilter===option" (click)="setBookingFilter(option)">{{ option }}</button></div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()" [disabled]="loading">Refresh</button>
+    </div>
+    <div class="admin-toolbar" *ngIf="tab==='manage-services'">
+      <div class="admin-filters"><button type="button" class="admin-filter" *ngFor="let option of filters" [class.active]="serviceFilter===option" (click)="setServiceFilter(option)">{{ option }}</button></div>
+      <div class="admin-toolbar-actions">
+        <button type="button" class="btn btn-primary btn-sm" (click)="openAddService()">+ Add service</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="load()" [disabled]="loading">Refresh</button>
+      </div>
+    </div>
+    <div class="admin-toolbar" *ngIf="tab!=='categories' && tab!=='services' && tab!=='bookings' && tab!=='manage-services'">
+      <div></div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()" [disabled]="loading">Refresh</button>
     </div>
 
-    <div class="admin-empty" *ngIf="!loading && !requests.length">
-      <span class="empty-icon">✓</span>
-      <h2>Nothing here</h2>
-      <p>
-        {{ filter === 'Pending'
-            ? 'No provider is waiting for a new category right now.'
-            : 'No requests with this status yet.' }}
-      </p>
-    </div>
+    <div class="admin-loading" *ngIf="loading"><span class="spinner"></span> Loading...</div>
 
-    <div class="admin-list" *ngIf="!loading && requests.length">
-      <article class="admin-request-row card" *ngFor="let request of requests"
-               [attr.data-request-id]="request.id">
-        <div class="request-main">
-          <div class="request-title">
-            <h2>{{ request.name }}</h2>
-            <span class="status-pill"
-                  [ngClass]="'status-' + request.status.toLowerCase()">
-              {{ request.status }}
+    <ng-container *ngIf="!loading && tab==='overview'">
+      <div class="admin-feature-panel overview-panel">
+      <div class="section-head-card overview-head-card">
+        <div>
+          <span class="section-kicker">Dashboard overview</span>
+          <h2>Platform at a glance</h2>
+          <p>Track users, bookings, services, approvals, and revenue performance in one bold dashboard.</p>
+        </div>
+        <div class="section-head-stat" *ngIf="overview"><strong>{{ overview.totalBookings }}</strong><span>Total bookings</span></div>
+      </div>
+      <div class="overview-grid" *ngIf="overview">
+        <div class="stat-card"><span>Users</span><strong>{{ overview.totalUsers }}</strong><small>{{ overview.totalCustomers }} customers · {{ overview.totalProviders }} providers · {{ overview.totalAdmins }} admins</small></div>
+        <div class="stat-card"><span>Bookings</span><strong>{{ overview.totalBookings }}</strong><small>{{ overview.pendingBookings }} pending · {{ overview.completedBookings }} completed · {{ overview.cancelledBookings }} cancelled</small></div>
+        <div class="stat-card"><span>Services</span><strong>{{ overview.totalServices }}</strong><small>{{ overview.pendingServiceRequests }} pending approvals</small></div>
+        <div class="stat-card"><span>Category Requests</span><strong>{{ overview.pendingCategoryRequests }}</strong><small>Pending approvals</small></div>
+        <div class="stat-card stat-revenue"><span>Weekly Revenue</span><strong>₹{{ (overview.weeklyRevenue || 0) | number:'1.0-0' }}</strong><small>Last 7 days (completed bookings)</small></div>
+        <div class="stat-card stat-revenue"><span>Total Revenue</span><strong>₹{{ overview.totalRevenue | number:'1.0-0' }}</strong><small>All completed bookings</small></div>
+      </div>
+      </div>
+    </ng-container>
+    <ng-container *ngIf="!loading && tab==='bookings'">
+      <div class="admin-feature-panel">
+      <div class="inline-pending-alert" *ngIf="pendingBookingsInList > 0">
+        <div class="inline-pending-count">{{ pendingBookingsInList }}</div>
+        <div class="inline-pending-copy">
+          <strong>{{ pendingBookingsInList }} pending booking{{ pendingBookingsInList > 1 ? 's' : '' }} need follow-up</strong>
+          <span>Pending bookings are numbered below (1, 2, 3...) for quick follow-up.</span>
+        </div>
+        <span class="inline-pending-badge">Pending</span>
+      </div>
+      <div class="admin-empty" *ngIf="!bookings.length"><h2>No bookings found</h2></div>
+      <div class="admin-table card bookings" *ngIf="bookings.length">
+        <div class="admin-table-head bookings"><span>ID / Service</span><span>Customer</span><span>Provider</span><span>Schedule / Address</span><span>Status / Price</span><span>Actions</span></div>
+        <div class="admin-table-row bookings" *ngFor="let b of bookings">
+          <span class="booking-service-cell">
+            <img class="booking-service-thumb" [src]="bookingServiceImage(b)" [alt]="b.serviceName || 'Service'" loading="lazy" decoding="async" (error)="onBookingImageError($event)">
+            <span class="booking-service-info">
+              <strong>#{{ b.bookingId }} {{ b.serviceName }}</strong>
+              <small>{{ b.categoryName }}</small>
+            </span>
+          </span>
+          <span><strong>{{ b.customerName }}</strong><br><small>{{ b.customerEmail }}</small><br><small>{{ b.customerPhone || '-' }}</small></span>
+          <span><strong>{{ b.providerName }}</strong><br><small>{{ b.providerArea }}</small></span>
+          <span>{{ b.scheduledAt | date:'mediumDate' }}<br><small>{{ b.address }}</small><br><small *ngIf="b.problemDescription">"{{ b.problemDescription }}"</small></span>
+          <span><span class="pending-seq" *ngIf="b.status==='Pending'">#{{ pendingIndex(b) }}</span><span class="status-pill" [ngClass]="'status-' + (b.status || '').toLowerCase()">{{ b.status }}</span><br><strong>₹{{ b.price }}</strong></span>
+          <span class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="bookingBusyId===b.bookingId" (click)="setBookingStatus(b,'Accepted')" *ngIf="b.status==='Pending'">Accept</button>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="bookingBusyId===b.bookingId" (click)="setBookingStatus(b,'Completed')" *ngIf="b.status==='Pending' || b.status==='Accepted'">Complete</button>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="bookingBusyId===b.bookingId" (click)="setBookingStatus(b,'Cancelled')" *ngIf="b.status!=='Cancelled' && b.status!=='Completed'">Cancel</button>
+          </span>
+        </div>
+      </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && tab==='categories'">
+      <div class="category-approval-panel">
+      <div class="section-head-card">
+        <div>
+          <span class="section-kicker">Category approvals</span>
+          <h2>Provider category requests</h2>
+          <p>Review, approve, or reject new category requests submitted by providers.</p>
+        </div>
+        <div class="section-head-stat" *ngIf="requests.length"><strong>{{ requests.length }}</strong><span>{{ filter }} request{{ requests.length !== 1 ? 's' : '' }}</span></div>
+      </div>
+
+      <div class="admin-empty approval-empty" *ngIf="!requests.length">
+        <div class="empty-icon">📂</div>
+        <h2>No category requests</h2>
+        <p>When providers request new categories, they’ll appear here for review.</p>
+      </div>
+
+      <div class="admin-list approval-list" *ngIf="requests.length">
+        <article class="admin-request-row card approval-card" *ngFor="let request of requests">
+          <div class="request-main">
+            <div class="request-title">
+              <div class="title-wrap"><h2>{{ request.name }}</h2><span class="status-pill" [ngClass]="'status-' + request.status.toLowerCase()">{{ request.status }}</span></div>
+              <span class="request-id">Request #{{ request.id }}</span>
+            </div>
+            <div class="request-meta-grid">
+              <div class="meta-item"><span class="meta-label">Requested by</span><strong>{{ request.providerName }}</strong></div>
+              <div class="meta-item"><span class="meta-label">Submitted</span><strong>{{ request.createdAt | date:'mediumDate' }}</strong></div>
+            </div>
+            <p class="request-description" *ngIf="request.description">{{ request.description }}</p>
+            <p class="request-note" *ngIf="request.adminNote"><span class="note-label">Admin note:</span> {{ request.adminNote }}</p>
+          </div>
+          <div class="request-actions approval-actions" *ngIf="request.status === 'Pending'">
+            <label class="action-label">Admin note (optional)</label>
+            <textarea class="admin-note admin-note-area" [(ngModel)]="notes[request.id]" maxlength="500" rows="3" placeholder="Add a note for the provider..."></textarea>
+            <div class="action-buttons"><button type="button" class="btn btn-secondary btn-sm" [disabled]="busyId===request.id" (click)="reject(request)">{{ busyId===request.id ? 'Working...' : 'Reject' }}</button><button type="button" class="btn btn-primary btn-sm" [disabled]="busyId===request.id" (click)="approve(request)">{{ busyId===request.id ? 'Working...' : 'Approve' }}</button></div>
+          </div>
+          <div class="request-actions approval-actions resolved" *ngIf="request.status !== 'Pending'">
+            <div class="resolved-state">
+              <span class="status-pill" [ngClass]="'status-' + request.status.toLowerCase()">{{ request.status }}</span>
+              <span>No further action required.</span>
+            </div>
+          </div>
+        </article>
+      </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && tab==='services'">
+      <div class="admin-feature-panel">
+      <div class="admin-empty" *ngIf="!serviceRequests.length"><h2>No service requests</h2></div>
+      <div class="admin-list" *ngIf="serviceRequests.length">
+        <article class="admin-request-row card" *ngFor="let item of serviceRequests">
+          <div class="request-main manage-service-main">
+            <div class="service-list-media small" *ngIf="item.imageUrl !== undefined">
+              <img *ngIf="item.imageUrl" [src]="item.imageUrl" [alt]="item.serviceName" class="service-list-image" loading="lazy">
+              <div *ngIf="!item.imageUrl" class="service-list-image placeholder">No image</div>
+            </div>
+            <div class="service-list-body">
+              <div class="request-title"><h2>{{ item.serviceName }}</h2><span class="status-pill" [ngClass]="'status-' + (item.approvalStatus || 'pending').toLowerCase()">{{ item.approvalStatus }}</span></div>
+              <p class="request-provider">Provider: <strong>{{ item.providerName }}</strong> · {{ item.categoryName }} · ₹{{ item.basePrice }}</p>
+              <p class="request-description" *ngIf="item.description">{{ item.description }}</p>
+            </div>
+          </div>
+          <div class="request-actions" *ngIf="item.approvalStatus === 'Pending'">
+            <input class="admin-note" [(ngModel)]="serviceNotes[item.id]" maxlength="500" placeholder="Optional note">
+            <div class="action-buttons"><button type="button" class="btn btn-secondary btn-sm" [disabled]="serviceBusyId===item.id" (click)="rejectService(item)">Reject</button><button type="button" class="btn btn-primary btn-sm" [disabled]="serviceBusyId===item.id" (click)="approveService(item)">Approve</button></div>
+          </div>
+        </article>
+      </div>
+      </div>
+    </ng-container>
+
+    <!-- Manage Categories -->
+    <ng-container *ngIf="!loading && tab==='manage-categories'">
+      <div class="admin-feature-panel">
+      <div class="card manage-form">
+        <h3>Create category</h3>
+        <div class="form-grid">
+          <label>Name <input [(ngModel)]="newCategory.name" placeholder="Category name"></label>
+          <label>Description <input [(ngModel)]="newCategory.description" placeholder="Description"></label>
+          <label class="chk"><input type="checkbox" [(ngModel)]="newCategory.isActive"> Active</label>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="categoryBusy" (click)="createCategory()">Create</button>
+        </div>
+      </div>
+      <div class="admin-table card" *ngIf="allCategories.length">
+        <div class="admin-table-head cats"><span>ID / Name</span><span>Description</span><span>Services</span><span>Status</span><span>Actions</span></div>
+        <div class="admin-table-row cats" *ngFor="let c of allCategories">
+          <span><strong>#{{ c.categoryId }} {{ c.name }}</strong></span>
+          <span>
+            <ng-container *ngIf="editingCategory?.categoryId !== c.categoryId">{{ c.description || '-' }}</ng-container>
+            <div *ngIf="editingCategory?.categoryId === c.categoryId" class="edit-stack">
+              <input [(ngModel)]="editingCategory!.name" placeholder="Name">
+              <input [(ngModel)]="editingCategory!.description" placeholder="Description">
+              <label class="chk"><input type="checkbox" [(ngModel)]="editingCategory!.isActive"> Active</label>
+            </div>
+          </span>
+          <span>{{ c.serviceCount }}</span>
+          <span><span class="status-pill" [ngClass]="c.isActive ? 'status-approved':'status-rejected'">{{ c.isActive ? 'Active':'Inactive' }}</span></span>
+          <span class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" *ngIf="editingCategory?.categoryId !== c.categoryId" (click)="startEditCategory(c)">Edit</button>
+            <button type="button" class="btn btn-primary btn-sm" *ngIf="editingCategory?.categoryId === c.categoryId" [disabled]="categoryBusy" (click)="saveCategory()">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" *ngIf="editingCategory?.categoryId === c.categoryId" (click)="cancelEditCategory()">Cancel</button>
+          </span>
+        </div>
+      </div>
+      </div>
+    </ng-container>
+
+    <!-- Manage Services -->
+    <ng-container *ngIf="!loading && tab==='manage-services'">
+      <div class="admin-feature-panel">
+      <div class="card manage-form" *ngIf="showAddServiceForm">
+        <div class="form-card-head">
+          <h3>Add service</h3>
+          <button type="button" class="icon-close-btn" (click)="cancelAddService()" aria-label="Close">×</button>
+        </div>
+        <div class="form-grid two">
+          <label>Provider
+            <select [(ngModel)]="newService.providerId">
+              <option [ngValue]="null">Select provider</option>
+              <option *ngFor="let p of providers" [ngValue]="p.providerId">{{ p.businessName }} ({{ p.fullName }})</option>
+            </select>
+          </label>
+          <label>Category
+            <select [(ngModel)]="newService.categoryId">
+              <option [ngValue]="null">Select category</option>
+              <option *ngFor="let c of allCategories" [ngValue]="c.categoryId">{{ c.name }}</option>
+            </select>
+          </label>
+          <label>Service name <input [(ngModel)]="newService.serviceName" placeholder="Service name"></label>
+          <label>Base price <input type="number" [(ngModel)]="newService.basePrice" min="0"></label>
+          <label>Approval status
+            <select [(ngModel)]="newService.approvalStatus">
+              <option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
+            </select>
+          </label>
+          <label class="chk"><input type="checkbox" [(ngModel)]="newService.isActive"> Active/visible</label>
+          <label class="full">Description <textarea rows="2" [(ngModel)]="newService.description" placeholder="Description"></textarea></label>
+          <div class="full image-upload-block">
+            <label>Service image (Cloudinary)</label>
+            <div class="image-upload-row">
+              <label class="btn btn-secondary btn-sm upload-btn">
+                <input type="file" accept="image/*" (change)="onServiceImageFileSelected($event)" [disabled]="serviceImageUploading">
+                {{ serviceImageUploading ? 'Uploading…' : 'Choose image from files' }}
+              </label>
+              <span class="upload-hint">Uploads directly to Cloudinary and fills Image URL</span>
+            </div>
+            <div class="image-preview-wrap" *ngIf="newService.imageUrl">
+              <img [src]="newService.imageUrl" alt="Service image preview" class="image-preview">
+            </div>
+            <label class="full url-field">Image URL <input [(ngModel)]="newService.imageUrl" placeholder="https://... (auto-filled after upload)"></label>
+          </div>
+          <label class="full">Admin note <input [(ngModel)]="newService.adminNote" placeholder="Optional admin note"></label>
+        </div>
+        <div class="form-actions-row">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="cancelAddService()">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="addServiceBusy" (click)="createService()">{{ addServiceBusy ? 'Creating...' : 'Create service' }}</button>
+        </div>
+      </div>
+
+      <div class="admin-empty" *ngIf="!allServices.length && !showAddServiceForm"><h2>No services found</h2><p>Add a service for any provider from here.</p></div>
+      <div class="admin-list" *ngIf="allServices.length">
+        <article class="admin-request-row card" *ngFor="let s of allServices">
+          <div class="request-main manage-service-main" *ngIf="editingService?.id !== s.id">
+            <div class="service-list-media">
+              <img *ngIf="s.imageUrl" [src]="s.imageUrl" [alt]="s.serviceName" class="service-list-image" loading="lazy">
+              <div *ngIf="!s.imageUrl" class="service-list-image placeholder">No image</div>
+            </div>
+            <div class="service-list-body">
+              <div class="request-title"><h2>#{{ s.id }} {{ s.serviceName }}</h2><span class="status-pill" [ngClass]="'status-' + (s.approvalStatus || 'approved').toLowerCase()">{{ s.approvalStatus }}</span></div>
+              <p class="request-provider">Provider: <strong>{{ s.providerName }}</strong> · Category: <strong>{{ s.categoryName }}</strong> · ₹{{ s.basePrice }} · {{ s.bookingCount }} bookings · {{ s.isActive ? 'Active' : 'Inactive' }}</p>
+              <p class="request-description" *ngIf="s.description">{{ s.description }}</p>
+              <p class="request-note" *ngIf="s.adminNote">Admin note: {{ s.adminNote }}</p>
+            </div>
+          </div>
+          <div class="request-main edit-form" *ngIf="editingService?.id === s.id && serviceEditForm">
+            <h2>Edit service #{{ s.id }}</h2>
+            <div class="form-grid two">
+              <label>Service name <input [(ngModel)]="serviceEditForm.serviceName"></label>
+              <label>Base price <input type="number" [(ngModel)]="serviceEditForm.basePrice"></label>
+              <label>Category
+                <select [(ngModel)]="serviceEditForm.categoryId">
+                  <option *ngFor="let c of allCategories" [ngValue]="c.categoryId">{{ c.name }}</option>
+                </select>
+              </label>
+              <label>Approval status
+                <select [(ngModel)]="serviceEditForm.approvalStatus">
+                  <option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option>
+                </select>
+              </label>
+              <label class="full">Description <textarea rows="2" [(ngModel)]="serviceEditForm.description"></textarea></label>
+              <div class="full image-upload-block">
+                <label>Service image (Cloudinary)</label>
+                <div class="image-upload-row">
+                  <label class="btn btn-secondary btn-sm upload-btn">
+                    <input type="file" accept="image/*" (change)="onServiceImageFileSelected($event)" [disabled]="serviceImageUploading">
+                    {{ serviceImageUploading ? 'Uploading…' : 'Choose image from files' }}
+                  </label>
+                  <span class="upload-hint">Uploads directly to Cloudinary and fills Image URL</span>
+                </div>
+                <div class="image-preview-wrap" *ngIf="serviceEditForm.imageUrl">
+                  <img [src]="serviceEditForm.imageUrl" alt="Service image preview" class="image-preview">
+                </div>
+                <label class="full url-field">Image URL <input [(ngModel)]="serviceEditForm.imageUrl" placeholder="https://... (auto-filled after upload)"></label>
+              </div>
+              <label class="full">Admin note <input [(ngModel)]="serviceEditForm.adminNote"></label>
+              <label class="chk"><input type="checkbox" [(ngModel)]="serviceEditForm.isActive"> Active/visible</label>
+            </div>
+          </div>
+          <div class="request-actions">
+            <div class="action-buttons" *ngIf="editingService?.id !== s.id">
+              <button type="button" class="btn btn-primary btn-sm" (click)="startEditService(s)">Edit / Update</button>
+            </div>
+            <div class="action-buttons" *ngIf="editingService?.id === s.id">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="cancelEditService()">Cancel</button>
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="serviceManageBusy" (click)="saveServiceEdit()">Save changes</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && tab==='customers'">
+      <div class="admin-feature-panel">
+      <div class="admin-empty" *ngIf="!customers.length"><h2>No customers found</h2></div>
+      <div class="admin-table card" *ngIf="customers.length">
+        <div class="admin-table-head"><span>Name</span><span>Email / Phone</span><span>Status</span><span>Joined</span><span>Action</span></div>
+        <div class="admin-table-row" *ngFor="let u of customers">
+          <span><strong>{{ u.fullName }}</strong><br><small>ID: {{ u.userId }}</small></span>
+          <span>{{ u.email }}<br><small>{{ u.phone || '-' }}</small></span>
+          <span><span class="status-pill" [ngClass]="u.isActive ? 'status-approved' : 'status-rejected'">{{ u.isActive ? 'Active' : 'Inactive' }}</span></span>
+          <span>{{ u.createdAt | date:'mediumDate' }}</span>
+          <span><button type="button" class="btn btn-secondary btn-sm" [disabled]="userBusyId===u.userId" (click)="toggleUserActive(u)">{{ u.isActive ? 'Deactivate' : 'Activate' }}</button></span>
+        </div>
+      </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && tab==='providers'">
+      <div class="admin-feature-panel">
+      <div class="admin-empty" *ngIf="!providers.length"><h2>No providers found</h2></div>
+      <div class="admin-table card providers-table" *ngIf="providers.length">
+        <div class="admin-table-head providers"><span>Business / Owner</span><span>Contact</span><span>Area / Address</span><span>Services</span><span>Status</span><span>Actions</span></div>
+        <div class="admin-table-row providers" *ngFor="let p of providers">
+          <span><strong>{{ p.businessName }}</strong><br><small>{{ p.fullName }} (#{{ p.userId }}/{{ p.providerId }})</small></span>
+          <span>{{ p.email }}<br><small>{{ p.phone || '-' }}</small></span>
+          <span><strong>{{ p.serviceArea }}</strong><br><small>{{ p.address }}</small></span>
+          <span>{{ p.approvedServices }} approved / {{ p.pendingServices }} pending / {{ p.totalServices }} total</span>
+          <span><span class="status-pill" [ngClass]="p.isActiveUser ? 'status-approved' : 'status-rejected'">{{ p.isActiveUser ? 'Active' : 'Inactive' }}</span> <span class="status-pill" [ngClass]="p.isVerified ? 'status-approved' : 'status-pending'">{{ p.isVerified ? 'Verified' : 'Unverified' }}</span></span>
+          <span class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="providerBusyId===p.providerId" (click)="toggleProviderVerified(p)">{{ p.isVerified ? 'Unverify' : 'Verify' }}</button>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="userBusyId===p.userId" (click)="deactivateProviderUser(p)">{{ p.isActiveUser ? 'Deactivate' : 'Activate' }}</button>
+          </span>
+        </div>
+      </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && tab==='subscriptions'">
+      <div class="admin-feature-panel">
+        <div class="admin-panel-head">
+          <h2 class="section-title">Subscription Plans</h2>
+          <p class="section-subtitle">Edit provider subscription plans. Changes apply to new subscriptions.</p>
+        </div>
+                <div class="admin-table card plan-table" *ngIf="subscriptionPlans.length">
+          <div class="admin-table-head plan-head"><span>Plan</span><span>Duration</span><span>Amount (₹)</span><span>Description</span><span>Flags</span><span>Action</span></div>
+          <div class="admin-table-row plan-row" *ngFor="let p of subscriptionPlans">
+            <ng-container *ngIf="editingPlanId !== p.subscriptionPlanId; else editPlanRow">
+              <span><strong>{{ p.planId }}</strong><br><small>{{ p.name }}</small></span>
+              <span><strong>{{ p.durationMonths }}</strong> <small>months</small></span>
+              <span><strong>₹{{ p.amount | number:'1.0-0' }}</strong></span>
+              <span><small>{{ p.description }}</small></span>
+              <span class="plan-flags-read"><span class="status-pill" [ngClass]="p.isActive ? 'status-approved' : 'status-rejected'">{{ p.isActive ? 'Active' : 'Inactive' }}</span><span class="status-pill status-pending" *ngIf="p.recommended">Best value</span></span>
+              <span><button type="button" class="btn btn-secondary btn-sm" (click)="startEditPlan(p)">Edit</button></span>
+            </ng-container>
+            <ng-template #editPlanRow>
+              <ng-container *ngIf="editPlanDraft as d">
+                <span><strong>{{ d.planId }}</strong><br><input class="plan-input" [(ngModel)]="d.name" placeholder="Name"></span>
+                <span><input class="plan-input small" type="number" [(ngModel)]="d.durationMonths" min="1"> <small>months</small></span>
+                <span><input class="plan-input small" type="number" [(ngModel)]="d.amount" min="0"></span>
+                <span><input class="plan-input" [(ngModel)]="d.description" placeholder="Description"></span>
+                <span class="plan-flags"><label><input type="checkbox" [(ngModel)]="d.recommended"> Best value</label><label><input type="checkbox" [(ngModel)]="d.isActive"> Active</label></span>
+                <span class="plan-actions"><button type="button" class="btn btn-primary btn-sm" [disabled]="planBusyId===d.subscriptionPlanId" (click)="saveSubscriptionPlan()">{{ planBusyId===d.subscriptionPlanId ? 'Saving…' : 'Save' }}</button><button type="button" class="btn btn-secondary btn-sm" [disabled]="planBusyId===d.subscriptionPlanId" (click)="cancelEditPlan()">Cancel</button></span>
+              </ng-container>
+            </ng-template>
+          </div>
+        </div>
+<div class="admin-panel-head" style="margin-top:28px">
+          <h2 class="section-title">Provider Subscriptions</h2>
+          <p class="section-subtitle">View subscribed providers, their plan, payment amount, and subscription status.</p>
+        </div>
+        <div class="admin-empty" *ngIf="!providerSubscriptions.length"><h2>No subscriptions found</h2><p>Provider subscription payments will appear here.</p></div>
+        <div class="admin-table card subscriptions-table" *ngIf="providerSubscriptions.length">
+          <div class="admin-table-head subscriptions"><span>Provider</span><span>Plan</span><span>Amount</span><span>Status</span><span>Period</span></div>
+          <div class="admin-table-row subscriptions" *ngFor="let s of providerSubscriptions">
+            <span>
+              <strong>{{ s.businessName || s.providerName }}</strong><br>
+              <small>{{ s.providerName }} (#{{ s.providerId }})</small><br>
+              <small>{{ s.providerEmail }}{{ s.providerPhone ? ' · ' + s.providerPhone : '' }}</small>
+            </span>
+            <span><strong>{{ s.planName }}</strong><br><small>{{ s.durationMonths }} month{{ s.durationMonths > 1 ? 's' : '' }}</small></span>
+            <span><strong>₹{{ s.amount | number:'1.0-0' }}</strong><br><small>{{ s.currency }}</small></span>
+            <span>
+              <span class="status-pill" [ngClass]="s.isActive ? 'status-approved' : (s.status==='Pending' ? 'status-pending' : 'status-rejected')">{{ s.isActive ? 'Active' : s.status }}</span>
+              <br><small *ngIf="s.paidAt">Paid {{ s.paidAt | date:'mediumDate' }}</small>
+            </span>
+            <span>
+              <small *ngIf="s.startsAt">Start: {{ s.startsAt | date:'mediumDate' }}</small><br>
+              <small *ngIf="s.endsAt">End: {{ s.endsAt | date:'mediumDate' }}</small>
+              <small *ngIf="!s.endsAt">-</small>
             </span>
           </div>
-          <p class="request-provider">
-            Requested by <strong>{{ request.providerName }}</strong>
-            · {{ request.createdAt | date:'mediumDate' }}
-            <span *ngIf="request.reviewedAt">· Reviewed on {{ request.reviewedAt | date:'mediumDate' }}</span>
-          </p>
-          <p class="request-description" *ngIf="request.description">{{ request.description }}</p>
-          <p class="request-note" *ngIf="request.adminNote">Admin note: “{{ request.adminNote }}”</p>
         </div>
+      </div>
+    </ng-container>
 
-        <div class="request-actions" *ngIf="request.status === 'Pending'">
-          <label class="note-label" [for]="'adminNote-' + request.id">Review note</label>
-          <input class="admin-note" [id]="'adminNote-' + request.id"
-                 [name]="'adminNote-' + request.id"
-                 [(ngModel)]="notes[request.id]"
-                 maxlength="500"
-                 placeholder="Optional note shown to the provider">
-          <div class="action-buttons">
-            <button type="button" class="btn btn-secondary btn-sm reject-btn"
-                    [disabled]="busyId === request.id"
-                    (click)="reject(request)">
-              Reject
-            </button>
-            <button type="button" class="btn btn-primary btn-sm approve-btn"
-                    [disabled]="busyId === request.id"
-                    (click)="approve(request)">
-              <span class="spinner" *ngIf="busyId === request.id"></span>
-              Approve &amp; publish
-            </button>
-          </div>
+    <ng-container *ngIf="!loading && tab==='users' && isSuperAdmin">
+      <div class="admin-feature-panel">
+      <div class="admin-table card users-table" *ngIf="users.length">
+        <div class="admin-table-head users"><span>User</span><span>Role</span><span>Status</span><span>Details</span><span>Actions</span></div>
+        <div class="admin-table-row users" *ngFor="let u of users">
+          <span><strong>{{ u.fullName }}</strong><br><small>{{ u.email }}</small><br><small>ID: {{ u.userId }}</small></span>
+          <span><select [ngModel]="u.role" (ngModelChange)="changeRole(u, $event)" [disabled]="userBusyId===u.userId"><option value="Customer">Customer</option><option value="Provider">Provider</option><option value="Admin">Admin</option><option value="SuperAdmin">SuperAdmin</option></select></span>
+          <span><span class="status-pill" [ngClass]="u.isActive ? 'status-approved' : 'status-rejected'">{{ u.isActive ? 'Active' : 'Inactive' }}</span></span>
+          <span><small>{{ u.businessName || u.phone || '-' }}</small></span>
+          <span><button type="button" class="btn btn-secondary btn-sm" [disabled]="userBusyId===u.userId" (click)="toggleUserActive(u)">{{ u.isActive ? 'Deactivate' : 'Activate' }}</button></span>
         </div>
-      </article>
-    </div>
+      </div>
+      <p class="admin-note-text">Super Admin can manage all users, assign roles, and control platform access.</p>
+      </div>
+    </ng-container>
   </div>
 </section>

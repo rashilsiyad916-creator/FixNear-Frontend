@@ -22,12 +22,12 @@
       <p>
         {{ isProvider
             ? 'Join a marketplace built for skilled pros. Set your own services, win nearby jobs and grow on the strength of your reviews.'
-            : 'Create one account for every job at home — from a flickering light to a full weekend refresh. Trusted people, honest prices.' }}
+            : 'Create one account for every job at home - from a flickering light to a full weekend refresh. Trusted people, honest prices.' }}
       </p>
 
       <div class="aside-features">
         <ng-container *ngIf="isProvider; else customerPerks">
-          <div class="af"><span>✓</span> Free to join — no listing fees</div>
+          <div class="af"><span>✓</span> Free to join - no listing fees</div>
           <div class="af"><span>✓</span> Bookings, services & availability in one studio</div>
           <div class="af"><span>✓</span> Build a reputation customers trust</div>
         </ng-container>
@@ -115,12 +115,12 @@
       </div>
 
       <div class="role-note" *ngIf="isProvider">
-        <span class="note-spark" aria-hidden="true">✦</span>
+        <span class="note-spark" aria-hidden="true">✨</span>
         <span>Next stop: Provider Studio, where you'll add your business details and first service.</span>
       </div>
 
       <div class="form-error" *ngIf="message">
-        <span>⚠</span> {{ message }}
+        <span>⚠️</span> {{ message }}
       </div>
 
       <button type="submit" class="btn btn-primary btn-lg submit-btn"
